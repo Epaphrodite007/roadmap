@@ -4,6 +4,7 @@ import Sidebar from '@/shell/Sidebar'
 import Topbar from '@/shell/Topbar'
 import TaskForm from '@/pages/tasks/TaskForm'
 import Modal from '@/ui/Modal'
+import UpdatePrompt from '@/shell/UpdatePrompt'
 import { applyTheme, getStoredTheme, nextTheme, setStoredTheme, THEME_EVENT, type ThemeMode } from '@/theme/theme'
 
 export default function AppShell() {
@@ -36,6 +37,7 @@ export default function AppShell() {
           <TaskForm onSaved={() => setAdding(false)} onCancel={() => setAdding(false)} />
         </Modal>
       </div>
+      <UpdatePrompt />
     </div>
   )
 }

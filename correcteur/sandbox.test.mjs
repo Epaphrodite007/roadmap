@@ -1,7 +1,7 @@
 // Tests d'intégration réels de l'isolation : chaque test lance un vrai programme
 // dans bubblewrap, sous un scope systemd utilisateur limité.
 import { execFile } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -44,6 +44,7 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
         workdir,
         argv: ['python3', '-I', '-c', "import socket\nsocket.create_connection(('1.1.1.1', 53), 1)\nprint('connecte')"],
       })
+      expect(r.sandboxError).toBeNull()
       expect(r.exitCode).not.toBe(0)
       expect(r.stdout).not.toContain('connecte')
       expect(r.stderr).toMatch(/Error/)
@@ -107,6 +108,7 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
   it('environnement vidé', async () => {
     await withTempDir(async (workdir) => {
       const r = await runSandboxed({ workdir, argv: ['env'] })
+      expect(r.sandboxError).toBeNull()
       expect(r.exitCode).toBe(0)
       const noms = r.stdout.trim().split('\n').map((l) => l.split('=')[0]).sort()
       expect(noms).toEqual(['HOME', 'LANG', 'PATH', 'PWD'])
@@ -122,14 +124,20 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
       // bash : le dash de /bin/sh refuse « : » comme nom de fonction (« Bad function name »).
       // La boucle finale (intégrée, sans fork) garde le shell principal en vie : sinon bwrap
       // termine tout dès que bash rend la main et la bombe ne se développe jamais.
+      // $0 = nom du répertoire de travail : les enfants de la bombe sont visibles par pgrep -f.
+      const marqueur = path.basename(workdir)
       const debut = Date.now()
-      const r = await runSandboxed({ workdir, argv: ['bash', '-c', ':(){ :|:& };:; while :; do :; done'], wallMs })
+      const r = await runSandboxed({
+        workdir,
+        argv: ['bash', '-c', ':(){ :|:& };:; while :; do :; done', marqueur],
+        wallMs,
+      })
       expect(Date.now() - debut).toBeLessThan(wallMs + 2000)
       expect(r.durationMs).toBeLessThan(wallMs + 2000)
       expect(r.timedOut).toBe(true)
       // Preuve que la limite TasksMax a réellement mordu.
       expect(r.stderr).toContain('fork: retry: Resource temporarily unavailable')
-      expect(await processusRestants(path.basename(workdir))).toEqual([])
+      expect(await processusRestants(marqueur)).toEqual([])
     })
     // L'hôte reste réactif : un nouveau programme sandboxé et un programme hôte tournent.
     await withTempDir(async (workdir) => {
@@ -147,6 +155,7 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
         workdir,
         argv: ['python3', '-I', '-c', "b = bytearray(512*1024*1024)\nprint('alloue')"],
       })
+      expect(r.sandboxError).toBeNull()
       expect(r.exitCode).not.toBe(0)
       expect(r.stdout).not.toContain('alloue')
     })
@@ -171,6 +180,7 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
       // Témoin : pendant l'exécution, pgrep voit bien la chaîne et le programme bouclant.
       expect((await processusRestants(marqueur)).length).toBeGreaterThanOrEqual(2)
       const r = await enCours
+      expect(r.sandboxError).toBeNull()
       expect(r.timedOut).toBe(true)
       expect(r.signal).toBe('SIGKILL')
       expect(r.durationMs).toBeLessThan(wallMs + 1500)
@@ -226,5 +236,51 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
     ).rejects.toThrow('boum')
     expect(vu2).not.toBe('')
     expect(existsSync(vu2)).toBe(false)
+  })
+
+  it('répertoire temporaire supprimé malgré chmod 000, sans suivre les liens', async () => {
+    // Cible hôte hors du workdir : un nettoyage qui suivrait le lien la modifierait.
+    const dirHote = mkdtempSync(path.join(os.tmpdir(), 'cible-hote-'))
+    const cible = path.join(dirHote, 'protege')
+    mkdirSync(cible, { mode: 0o500 })
+    try {
+      let vu = ''
+      const valeur = await withTempDir(async (workdir) => {
+        vu = workdir
+        const r = await runSandboxed({
+          workdir,
+          argv: ['sh', '-c', `mkdir d && touch d/f && ln -s ${cible} lien && ln -s ${cible} d/lien && chmod 000 d`],
+        })
+        expect(r.sandboxError).toBeNull()
+        expect(r.exitCode).toBe(0)
+        return 'valeur de fn'
+      })
+      expect(valeur).toBe('valeur de fn')
+      expect(existsSync(vu)).toBe(false)
+      expect(statSync(cible).mode & 0o777).toBe(0o500)
+      expect(readdirSync(dirHote)).toEqual(['protege'])
+    } finally {
+      rmSync(dirHote, { recursive: true, force: true })
+    }
+  })
+
+  it('échec de démarrage de la sandbox → sandboxError', async () => {
+    const absent = path.join(os.tmpdir(), 'roadmap-run-absent-inexistant')
+    expect(existsSync(absent)).toBe(false)
+    const r = await runSandboxed({ workdir: absent, argv: ['echo', 'ok'] })
+    expect(r.sandboxError).toMatch(/^Sandbox : démarrage impossible/)
+    expect(r.sandboxError).toContain(absent)
+    expect(r.stdout).toBe('')
+
+    await withTempDir(async (workdir) => {
+      const introuvable = await runSandboxed({ workdir, argv: ['commande-introuvable'] })
+      expect(introuvable.sandboxError).toMatch(/commande introuvable/)
+
+      // Un programme qui échoue normalement n'est pas une erreur de sandbox.
+      const echec = await runSandboxed({ workdir, argv: ['sh', '-c', 'echo raté >&2; exit 1'] })
+      expect(echec.sandboxError).toBeNull()
+      expect(echec.exitCode).toBe(1)
+      expect(echec.stderr).toBe('raté\n')
+    })
   })
 })

@@ -4,7 +4,7 @@
 // Aucune dépendance : modules intégrés de Node seulement.
 import { spawn } from 'node:child_process'
 import { constants as fsConstants } from 'node:fs'
-import { access, mkdtemp, rm } from 'node:fs/promises'
+import { access, chmod, lstat, mkdtemp, readdir, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -27,6 +27,13 @@ function envLanceur() {
   }
   return env
 }
+
+// Lanceur exécuté dans la sandbox juste avant le programme : vérifie que la
+// commande existe, écrit un octet sur le descripteur 3 (preuve que la sandbox
+// est montée), ferme ce descripteur puis cède la place au programme (exec).
+// Sans cet octet, l'échec vient de la sandbox (systemd-run, bwrap), pas du programme.
+const LANCEUR = 'command -v "$1" >/dev/null 2>&1 || { echo "commande introuvable : $1" >&2; exit 127; }; printf D >&3 && exec 3>&- && exec "$@"'
+const FD_DEMARRAGE = 3
 
 /** Construit la ligne de commande complète, dans l'ordre imposé. */
 function construireCommande({ workdir, argv, cpuSeconds, memoryMax, tasksMax, fsizeBytes, readOnlyWorkdir }) {
@@ -52,6 +59,7 @@ function construireCommande({ workdir, argv, cpuSeconds, memoryMax, tasksMax, fs
     readOnlyWorkdir ? '--ro-bind' : '--bind', workdir, '/work',
     '--chdir', '/work',
     '--',
+    '/usr/bin/sh', '-c', LANCEUR, 'sh',
     ...argv,
   ]
 }
@@ -93,6 +101,10 @@ function collecteur(limite) {
  * signal n. Dans ce cas, `exitCode` garde la valeur brute et `signal` reçoit
  * le nom décodé (ex. 152 → 'SIGXCPU'). Si c'est la chaîne elle-même qui est
  * tuée (minuteur horloge, arrêt du scope après un OOM), `exitCode` vaut null.
+ *
+ * `sandboxError` : message français quand la sandbox n'a pas pu démarrer le
+ * programme (bus systemd injoignable, montage bwrap impossible, commande
+ * introuvable…), null sinon. C'est une erreur moteur, jamais un échec du programme.
  */
 export async function runSandboxed({
   workdir,
@@ -122,13 +134,14 @@ export async function runSandboxed({
     // detached : le processus devient chef d'un groupe, que le minuteur tue en entier.
     const enfant = spawn(cmd, args, {
       detached: true,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
       env: envLanceur(),
     })
     const sortie = collecteur(outputLimit)
     const erreur = collecteur(outputLimit)
     let timedOut = false
     let fini = false
+    let demarre = false
 
     const tuerGroupe = () => {
       try {
@@ -145,6 +158,9 @@ export async function runSandboxed({
 
     enfant.stdout.on('data', (b) => sortie.ajouter(b))
     enfant.stderr.on('data', (b) => erreur.ajouter(b))
+    enfant.stdio[FD_DEMARRAGE].on('data', () => {
+      demarre = true
+    })
     // Le programme peut ne pas lire son entrée : EPIPE n'est pas une erreur moteur.
     enfant.stdin.on('error', () => {})
     enfant.stdin.end(stdin)
@@ -165,11 +181,18 @@ export async function runSandboxed({
       if (signalFinal === null && typeof code === 'number' && code > 128 && code < 128 + 65) {
         signalFinal = nomSignal(code - 128)
       }
+      const stderr = erreur.texte()
+      let sandboxError = null
+      if (!demarre) {
+        const diagnostic = stderr.trim().slice(0, 500) || (timedOut ? 'délai dépassé avant le démarrage' : 'aucun diagnostic')
+        sandboxError = `Sandbox : démarrage impossible (${diagnostic})`
+      }
       resolve({
+        sandboxError,
         exitCode: code ?? null,
         signal: signalFinal,
         stdout: sortie.texte(),
-        stderr: erreur.texte(),
+        stderr,
         timedOut,
         truncated: sortie.tronque || erreur.tronque,
         durationMs: Date.now() - debut,
@@ -178,13 +201,47 @@ export async function runSandboxed({
   })
 }
 
-/** Crée un répertoire temporaire neuf, appelle fn(dir), puis le supprime dans tous les cas. */
+/**
+ * Rend au propriétaire les droits rwx sur chaque répertoire de l'arbre.
+ * lstat : un lien symbolique (que le code sandboxé a pu planter vers un
+ * fichier de l'hôte) n'est jamais suivi ni modifié.
+ */
+async function rendreRepertoiresAccessibles(p) {
+  const st = await lstat(p)
+  if (!st.isDirectory()) return
+  await chmod(p, (st.mode & 0o7777) | 0o700)
+  for (const nom of await readdir(p)) {
+    await rendreRepertoiresAccessibles(path.join(p, nom))
+  }
+}
+
+/** Supprime l'arbre ; si des droits retirés (chmod 000) bloquent, les rétablit puis réessaie. */
+async function supprimerArbre(dir) {
+  try {
+    await rm(dir, { recursive: true, force: true })
+    return
+  } catch (err) {
+    if (err.code !== 'EACCES' && err.code !== 'EPERM') throw err
+  }
+  await rendreRepertoiresAccessibles(dir)
+  await rm(dir, { recursive: true, force: true })
+}
+
+/**
+ * Crée un répertoire temporaire neuf, appelle fn(dir), puis le supprime dans
+ * tous les cas. Un échec du nettoyage est journalisé mais ne masque jamais le
+ * résultat ni l'erreur de fn.
+ */
 export async function withTempDir(fn) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'roadmap-run-'))
   try {
     return await fn(dir)
   } finally {
-    await rm(dir, { recursive: true, force: true })
+    try {
+      await supprimerArbre(dir)
+    } catch (err) {
+      console.error(`[correcteur] Suppression du répertoire temporaire impossible (${dir}) : ${err.message}`)
+    }
   }
 }
 

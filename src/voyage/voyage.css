@@ -843,6 +843,63 @@
   }
 }
 
+/* ---------------------------------------------------------------- Liquid Glass */
+
+.voyage .glass,
+.voyage #v-content,
+.voyage .sheet {
+  border: 0;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 46%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    0 14px 36px -12px rgba(0, 0, 0, 0.7);
+}
+.voyage .glass {
+  background-color: rgba(40, 40, 46, 0.38);
+}
+.voyage #v-content {
+  background-color: rgba(28, 28, 32, 0.58);
+}
+.voyage .sheet {
+  background-color: rgba(28, 28, 32, 0.8);
+}
+.voyage #v-grid button {
+  background-color: rgba(255, 255, 255, 0.07);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 50%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+.voyage #v-grid button[aria-current="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 2px var(--v-accent);
+}
+.voyage .close {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* ---------------------------------------------------------------- La barre d'onglets du site reste par-dessus */
+
+@supports selector(:has(*)) {
+  @media (width <= 900px) {
+    .app-shell:has(.voyage) .voyage #v-ui {
+      padding-bottom: calc(var(--tabs-h, 62px) + max(10px, env(safe-area-inset-bottom)) + 12px);
+    }
+    .app-shell:has(.voyage) .voyage .sheet {
+      padding-bottom: calc(var(--tabs-h, 62px) + max(10px, env(safe-area-inset-bottom)) + 18px);
+    }
+  }
+  @media (width > 900px) {
+    .app-shell:has(.voyage) .voyage #v-ui,
+    .app-shell:has(.voyage) .voyage .sheet,
+    .app-shell:has(.voyage) .voyage #v-num,
+    .app-shell:has(.voyage) .voyage #v-intro {
+      left: var(--side-w, 236px);
+      width: auto;
+    }
+  }
+}
+
 /* ---------------------------------------------------------------- Accessibilité */
 
 @media (prefers-reduced-motion: reduce) {
@@ -864,6 +921,7 @@
   .voyage #v-content,
   .voyage .sheet {
     background: #1c1c1e;
+    background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

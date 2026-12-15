@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import type { Suggestion } from '@/domain/suggestions'
 import Empty from '@/ui/Empty'
+import { useGlassNav } from '@/ui/glassNav'
 
 export default function Suggestions({ items }: { items: Suggestion[] }) {
+  const go = useGlassNav()
   return (
     <section className="panel" aria-labelledby="dash-suggestions">
       <div className="panel-header">
@@ -14,7 +16,7 @@ export default function Suggestions({ items }: { items: Suggestion[] }) {
         <ul className="dash-list">
           {items.map((s) => (
             <li key={`${s.kind}:${s.title}`}>
-              <Link className="dash-row" to={s.to}>
+              <Link className="dash-row" to={s.to} onClick={go(s.to, s.to.startsWith('/roadmap/') ? 'push' : 'tab')}>
                 <span>
                   <strong>{s.title}</strong>
                   <br />

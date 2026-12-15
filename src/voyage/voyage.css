@@ -22,7 +22,11 @@
   --v-font: var(--font, -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif);
   --v-rounded: var(--rounded, ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif);
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 60;
   overflow: hidden;
   background: var(--v-bg);

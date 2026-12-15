@@ -2230,3 +2230,396 @@ video {
     background: none;
   }
 }
+
+/* ================================================================ Mouvement : Liquid Glass d'iPhone */
+/*
+ * Des ressorts plutôt que des durées fixes : une courbe qui dépasse à peine la
+ * cible puis se pose, comme les animations d'iOS (amortissement ~0,75).
+ * Le verre réagit au doigt : il grossit et s'éclaire sous la pression, la
+ * lentille de la barre d'onglets glisse jusqu'à l'onglet choisi, la barre se
+ * fait plus petite quand on fait défiler, et les fenêtres se matérialisent.
+ */
+:root {
+  --spring: linear(0, 0.046, 0.155, 0.295, 0.442, 0.581, 0.703, 0.804, 0.884, 0.944, 0.986, 1.013, 1.029, 1.037,
+    1.038, 1.036, 1.032, 1.026, 1.021, 1.015, 1.011, 1.007, 1.004, 1.002, 1, 0.999, 1);
+  --spring-soft: linear(0, 0.051, 0.167, 0.308, 0.449, 0.577, 0.685, 0.774, 0.843, 0.895, 0.933, 0.96, 0.979, 0.991,
+    0.998, 1.002, 1.004, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+}
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+    --spring-soft: var(--ease);
+  }
+}
+
+/* ---------------------------------------------------------------- Le verre répond au doigt */
+
+.icon-btn,
+.nova-btn-primary,
+.nova-btn-secondary,
+.edit-btn {
+  transition:
+    transform 0.5s var(--spring),
+    background-color 0.25s,
+    box-shadow 0.25s,
+    filter 0.25s;
+}
+.icon-btn:active,
+.nova-btn-secondary:active,
+.edit-btn:active {
+  transform: scale(1.1);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 0 0 6px color-mix(in srgb, var(--glass-lens) 60%, transparent),
+    0 10px 24px -8px rgba(0, 0, 0, 0.3);
+  transition-duration: 0.14s;
+}
+.nova-btn-primary:active {
+  transform: scale(1.05);
+  filter: brightness(1.1);
+  transition-duration: 0.14s;
+}
+.skill-card,
+a.dash-row,
+.module-chip,
+.task-card {
+  transition:
+    transform 0.5s var(--spring),
+    opacity 0.2s;
+}
+.skill-card:active,
+a.dash-row:active,
+.module-chip:active {
+  transform: scale(0.97);
+  opacity: 1;
+  transition-duration: 0.12s;
+}
+.nova-segmented > button {
+  transition:
+    background-color 0.35s var(--spring-soft),
+    box-shadow 0.35s var(--spring-soft),
+    transform 0.45s var(--spring) !important;
+}
+.nova-segmented > button:active {
+  transform: scale(1.06);
+}
+input[type="checkbox"] {
+  transition:
+    transform 0.45s var(--spring),
+    background-color 0.2s,
+    border-color 0.2s;
+}
+input[type="checkbox"]:active {
+  transform: scale(1.15);
+}
+input[type="checkbox"]:checked {
+  animation: glass-pop 0.5s var(--spring);
+}
+@keyframes glass-pop {
+  0% {
+    transform: scale(0.7);
+  }
+}
+
+/* ---------------------------------------------------------------- Barre d'onglets : la lentille glisse */
+
+.tab-icon {
+  transition: transform 0.45s var(--spring);
+}
+.tab:active .tab-icon {
+  transform: scale(0.86);
+  transition-duration: 0.12s;
+}
+.tab.is-active .tab-icon {
+  animation: tab-bounce 0.6s var(--spring);
+}
+@keyframes tab-bounce {
+  0% {
+    transform: scale(0.78);
+  }
+}
+
+@supports selector(:has(*)) {
+  @media (width <= 900px) {
+    .tabbar-nav {
+      position: relative;
+      --tab-i: 0;
+    }
+    .tabbar-nav:has(> .tab:nth-child(2).is-active) { --tab-i: 1; }
+    .tabbar-nav:has(> .tab:nth-child(3).is-active) { --tab-i: 2; }
+    .tabbar-nav:has(> .tab:nth-child(4).is-active) { --tab-i: 3; }
+    .tabbar-nav:has(> .tab:nth-child(5).is-active) { --tab-i: 4; }
+    .tabbar-nav::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      left: 5px;
+      width: calc((100% - 10px - 8px) / 5);
+      border-radius: 999px;
+      background: var(--glass-lens);
+      box-shadow:
+        inset 0 1px 0 var(--glass-hi),
+        inset 0 0 0 0.5px var(--glass-edge),
+        0 4px 14px -6px rgba(0, 0, 0, 0.25);
+      translate: calc(var(--tab-i) * (100% + 2px)) 0;
+      transition:
+        translate 0.6s var(--spring),
+        scale 0.45s var(--spring),
+        opacity 0.3s;
+      pointer-events: none;
+    }
+    /* Sous le doigt, la lentille grossit comme une goutte */
+    .tabbar-nav:has(> .tab:active)::before {
+      scale: 1.12 1.1;
+      transition-duration: 0.6s, 0.16s, 0.3s;
+    }
+    .tabbar-nav:not(:has(> .tab.is-active))::before {
+      opacity: 0;
+    }
+    .tabbar-nav > .tab,
+    .tabbar-nav > .tab.is-active {
+      position: relative;
+      background: none;
+      box-shadow: none;
+    }
+  }
+}
+
+/* La barre se fait plus petite quand on fait défiler vers le bas */
+@media (width <= 900px) {
+  .tabbar {
+    transition:
+      transform 0.55s var(--spring),
+      left 0.55s var(--spring),
+      right 0.55s var(--spring),
+      background-color 0.3s;
+  }
+  .tabbar-nav {
+    transition: height 0.5s var(--spring);
+  }
+  .tab-label {
+    transition:
+      opacity 0.25s,
+      max-height 0.4s var(--spring-soft);
+    max-height: 14px;
+  }
+  .tabbar.is-compact {
+    left: max(48px, env(safe-area-inset-left));
+    right: max(48px, env(safe-area-inset-right));
+  }
+  .tabbar.is-compact .tabbar-nav {
+    height: 48px;
+  }
+  .tabbar.is-compact .tab-label {
+    opacity: 0;
+    max-height: 0;
+  }
+}
+
+/* Ordinateur : l'onglet choisi s'allume en douceur */
+@media (width > 900px) {
+  .tab {
+    transition:
+      background-color 0.35s var(--spring-soft),
+      color 0.2s,
+      transform 0.45s var(--spring);
+  }
+  .tab:active {
+    transform: scale(0.97);
+  }
+}
+
+/* ---------------------------------------------------------------- Fenêtres : le verre se matérialise */
+
+.nova-modal {
+  animation: glass-in 0.6s var(--spring) both;
+  transform-origin: 50% 70%;
+}
+@keyframes glass-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+    filter: blur(14px);
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@media (width <= 600px) {
+  .nova-modal {
+    animation: sheet-up 0.6s var(--spring) both;
+  }
+}
+.nova-modal-backdrop {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+/* ---------------------------------------------------------------- Transitions entre les pages */
+
+/* La barre d'onglets et la barre du haut restent en place pendant la transition */
+.tabbar {
+  view-transition-name: tabbar;
+}
+.topbar {
+  view-transition-name: topbar;
+}
+::view-transition-old(tabbar) {
+  display: none;
+}
+::view-transition-new(tabbar) {
+  animation: none;
+}
+::view-transition-group(topbar) {
+  animation-duration: 0.35s;
+}
+
+/* Onglet : la page arrive en fondu, en se posant, avec un léger flou */
+html[data-nav="tab"]::view-transition-old(root) {
+  animation: vt-out 0.22s ease-in both;
+}
+html[data-nav="tab"]::view-transition-new(root) {
+  animation: vt-settle 0.55s var(--spring-soft) both;
+}
+/* Fiche : elle entre par la droite, la page d'avant recule et s'assombrit */
+html[data-nav="push"]::view-transition-old(root) {
+  animation: vt-push-old 0.5s var(--ease) both;
+}
+html[data-nav="push"]::view-transition-new(root) {
+  animation: vt-push-new 0.5s var(--ease) both;
+  box-shadow: -20px 0 40px -20px rgba(0, 0, 0, 0.25);
+}
+/* Retour : le même chemin, à l'envers */
+html[data-nav="pop"]::view-transition-old(root) {
+  z-index: 2;
+  animation: vt-pop-old 0.45s var(--ease) both;
+}
+html[data-nav="pop"]::view-transition-new(root) {
+  z-index: 1;
+  animation: vt-pop-new 0.45s var(--ease) both;
+}
+/* Voyage : on plonge dans l'espace */
+html[data-nav="voyage"]::view-transition-old(root) {
+  animation: vt-dive-old 0.6s var(--ease) both;
+}
+html[data-nav="voyage"]::view-transition-new(root) {
+  animation: vt-dive-new 0.7s var(--ease) both;
+}
+html[data-nav="fade"]::view-transition-old(root),
+html[data-nav="fade"]::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+html[data-nav]::view-transition-old(root),
+html[data-nav]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+@keyframes vt-settle {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+    filter: blur(6px);
+  }
+}
+@keyframes vt-push-old {
+  to {
+    transform: translateX(-28%);
+    filter: brightness(0.82);
+  }
+}
+@keyframes vt-push-new {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes vt-pop-old {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes vt-pop-new {
+  from {
+    transform: translateX(-28%);
+    filter: brightness(0.82);
+  }
+}
+@keyframes vt-dive-old {
+  to {
+    opacity: 0;
+    transform: scale(1.12);
+    filter: blur(10px);
+  }
+}
+@keyframes vt-dive-new {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Sans View Transitions : la page apparaît quand même en douceur */
+@supports not (view-transition-name: none) {
+  .main-viewport > :not(.voyage) {
+    animation: vt-settle 0.5s var(--spring-soft) both;
+  }
+}
+
+/* ---------------------------------------------------------------- Sur le Voyage : barre vraiment transparente */
+
+@supports selector(:has(*)) {
+  .app-shell:has(.voyage) .tabbar {
+    --glass: rgba(255, 255, 255, 0.07);
+    --glass-lens: rgba(255, 255, 255, 0.16);
+    --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 50%);
+    -webkit-backdrop-filter: blur(3px) saturate(140%);
+    backdrop-filter: blur(3px) saturate(140%);
+  }
+  .app-shell:has(.voyage) .topbar {
+    visibility: hidden;
+  }
+}
+
+/* ---------------------------------------------------------------- Moins de mouvement */
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn,
+  .nova-btn-primary,
+  .nova-btn-secondary,
+  .edit-btn,
+  .skill-card,
+  a.dash-row,
+  .module-chip,
+  .task-card,
+  .tabbar,
+  .tabbar-nav,
+  .tabbar-nav::before,
+  .tab,
+  .tab-icon,
+  .tab-label,
+  input[type="checkbox"] {
+    transition: none !important;
+    animation: none !important;
+  }
+  .icon-btn:active,
+  .nova-btn-primary:active,
+  .nova-btn-secondary:active,
+  .edit-btn:active,
+  .tabbar-nav:has(> .tab:active)::before {
+    transform: none;
+    scale: none;
+  }
+  .nova-modal,
+  .main-viewport > * {
+    animation: scrim-in 0.2s ease both !important;
+  }
+}

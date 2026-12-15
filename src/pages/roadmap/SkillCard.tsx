@@ -5,10 +5,13 @@ import Badge from '@/ui/Badge'
 import OriginMark from '@/ui/OriginMark'
 import Ring from '@/ui/Ring'
 import SkillIcon, { skillHue } from './SkillIcon'
+import { useGlassNav } from '@/ui/glassNav'
 
 export default function SkillCard({ skill, progress }: { skill: Skill; progress: number }) {
+  const go = useGlassNav()
+  const to = `/roadmap/${skill.id}`
   return (
-    <Link to={`/roadmap/${skill.id}`} className="skill-card" data-hue={skillHue(skill.code)}>
+    <Link to={to} onClick={go(to, 'push')} className="skill-card" data-hue={skillHue(skill.code)}>
       <SkillIcon code={skill.code} />
       <span className="skill-card-body">
         <strong className="skill-card-title">{skill.title}</strong>

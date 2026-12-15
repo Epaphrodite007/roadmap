@@ -11,6 +11,7 @@ import { moduleProgress, suggestLevel } from '@/domain/progress'
 import { MASTERY_LABELS, SKILL_PRIORITY_LABELS, type MasteryLevel, type Resource } from '@/domain/types'
 import Badge from '@/ui/Badge'
 import Empty from '@/ui/Empty'
+import { useGlassNav } from '@/ui/glassNav'
 import OriginMark from '@/ui/OriginMark'
 import Ring from '@/ui/Ring'
 import AddInline from './AddInline'
@@ -58,6 +59,7 @@ const parseResources = (text: string): Resource[] =>
 
 export default function SkillDetail({ database = db }: { database?: RoadmapDB }) {
   const { skillId = '' } = useParams()
+  const go = useGlassNav()
   const data = useLive(async () => {
     const [skills, deps, modules, lessons, exercises, criteria] = await Promise.all([
       listSkills(database), listDependencies(database), listModules(undefined, database), listLessons(database),
@@ -72,7 +74,7 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
     return (
       <div>
         <Empty title="Compétence introuvable" />
-        <Link to="/roadmap">Retour à la Roadmap</Link>
+        <Link to="/roadmap" onClick={go('/roadmap', 'pop')}>Retour à la Roadmap</Link>
       </div>
     )
   }
@@ -111,7 +113,7 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
     <div className="skill-detail" data-hue={skillHue(skill.code)}>
       <header className="skill-hero">
         <p className="back-link">
-          <Link to="/roadmap">
+          <Link to="/roadmap" onClick={go('/roadmap', 'pop')}>
             <ChevronLeft aria-hidden="true" />
             Roadmap
           </Link>

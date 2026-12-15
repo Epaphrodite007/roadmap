@@ -59,8 +59,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/voyage" element={<VoyagePage />} />
         <Route element={<AppShell />}>
+          <Route path="/voyage" element={<VoyagePage />} />
           <Route path="/" element={<Dashboard />} />
           <Route path="/taches" element={<TasksPage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />

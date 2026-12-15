@@ -8,6 +8,7 @@ import { todayLocal } from '@/domain/dates'
 import { mountVoyage, type VoyageHandle } from '@/voyage/engine'
 import { buildVoyage, type VoyageWeekItem } from '@/voyage/model'
 import '@/voyage/voyage.css'
+import { useGlassNav } from '@/ui/glassNav'
 
 type Props = { database?: RoadmapDB; today?: string }
 
@@ -29,6 +30,7 @@ export default function VoyagePage({ database = db, today = todayLocal() }: Prop
   }, [today, database])
 
   const rootRef = useRef<HTMLDivElement>(null)
+  const go = useGlassNav()
   const handle = useRef<VoyageHandle | null>(null)
   // La scène ne se reconstruit que si les phases changent, pas à chaque case cochée.
   const sceneKey = useMemo(() => (data ? JSON.stringify(data.voyage) : ''), [data])
@@ -71,7 +73,7 @@ export default function VoyagePage({ database = db, today = todayLocal() }: Prop
         <div id="v-num" className="fx" aria-hidden="true" />
         <div id="v-ui" className="wait">
           <header>
-            <Link to="/" className="icon glass press" aria-label="Revenir à la vue d'ensemble">{chevron('M15 6l-6 6 6 6')}</Link>
+            <Link to="/" onClick={go('/', 'tab')} className="icon glass press" aria-label="Revenir à la vue d'ensemble">{chevron('M15 6l-6 6 6 6')}</Link>
             <div className="head-text">
               <h1>Ton voyage</h1>
               <p className="note" id="v-note" />

@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { CheckSquare, Gauge, Map, Orbit, Settings, type LucideIcon } from 'lucide-react'
 import { routeTitles } from '@/shell/routeTitles'
+import { useGlassNav } from '@/ui/glassNav'
 
 const items: { to: string; icon: LucideIcon }[] = [
   { to: '/', icon: Gauge },
@@ -16,27 +18,61 @@ interface Props {
   onNavigate?: () => void
 }
 
+/** Sur téléphone, la barre se fait plus petite quand on fait défiler vers le bas, comme sur iOS 26. */
+function useCompactOnScroll() {
+  const [compact, setCompact] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY
+    let frame = 0
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const y = window.scrollY
+        if (y < 60) setCompact(false)
+        else if (y > last + 6) setCompact(true)
+        else if (y < last - 6) setCompact(false)
+        last = y
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+  return compact
+}
+
 /**
- * Navigation à la manière d'Apple : une barre d'onglets translucide en bas de l'écran sur téléphone,
- * une barre latérale sur grand écran. L'onglet ouvert prend la couleur d'accent.
+ * Navigation en Liquid Glass : une capsule de verre qui flotte en bas de l'écran sur téléphone, avec
+ * une lentille qui glisse jusqu'à l'onglet ouvert ; un panneau de verre à gauche sur grand écran.
  */
 export default function Sidebar({ onNavigate }: Props) {
+  const compact = useCompactOnScroll()
+  const go = useGlassNav()
   return (
-    <aside className="tabbar">
+    <aside className={`tabbar${compact ? ' is-compact' : ''}`}>
       <nav className="tabbar-nav" aria-label="Navigation principale">
-        {items.map(({ to, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            onClick={onNavigate}
-            title={routeTitles[to]}
-            className={({ isActive }) => `tab${isActive ? ' is-active' : ''}`}
-          >
-            <Icon className="tab-icon" aria-hidden="true" />
-            <span className="tab-label">{routeTitles[to]}</span>
-          </NavLink>
-        ))}
+        {items.map(({ to, icon: Icon }) => {
+          const glide = go(to, to === '/voyage' ? 'voyage' : 'tab')
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              onClick={(e) => {
+                onNavigate?.()
+                glide(e)
+              }}
+              title={routeTitles[to]}
+              className={({ isActive }) => `tab${isActive ? ' is-active' : ''}`}
+            >
+              <Icon className="tab-icon" aria-hidden="true" />
+              <span className="tab-label">{routeTitles[to]}</span>
+            </NavLink>
+          )
+        })}
       </nav>
     </aside>
   )

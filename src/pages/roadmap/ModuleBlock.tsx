@@ -9,7 +9,7 @@ import {
 import Badge from '@/ui/Badge'
 import Button from '@/ui/Button'
 import OriginMark from '@/ui/OriginMark'
-import ProgressBar from '@/ui/ProgressBar'
+import Ring from '@/ui/Ring'
 import AddInline from './AddInline'
 import Editable from './Editable'
 
@@ -25,20 +25,20 @@ type Props = {
 export default function ModuleBlock({ module: m, lessons, exercises, criteria, progress, database }: Props) {
   return (
     <section className="module-block" aria-labelledby={`mod-${m.id}`}>
-      <div className="panel-header" style={{ marginBottom: 0 }}>
-        <div>
+      <div className="module-head">
+        <div className="module-head-text">
           <h3 className="panel-title" id={`mod-${m.id}`}>
             {m.code} · <Editable value={m.title} label={`le titre du module ${m.code}`} onSave={(title) => void updateModule(m.id, { title }, database)} />
           </h3>
           <p className="panel-subtitle">
             {m.estimatedMinutes} min estimées
-            {m.completedAt ? ' · module terminé' : ''}
+            {m.completedAt ? ', module terminé' : ''}
           </p>
+          <OriginMark origin={m.origin} />
         </div>
-        <OriginMark origin={m.origin} />
+        <Ring value={progress} label={`Progression du module ${m.code}`} size={52} showValue />
       </div>
-      <ProgressBar value={progress} label={`Progression du module ${m.code}`} />
-      <p className="roadmap-hint">{Math.round(progress * 100)} % (exercices validés et critères atteints ; les leçons vues ne comptent pas)</p>
+      <p className="roadmap-hint">Les exercices validés et les critères atteints comptent, les leçons vues non.</p>
       <Editable
         value={m.objective}
         label={`l'objectif du module ${m.code}`}
@@ -48,7 +48,9 @@ export default function ModuleBlock({ module: m, lessons, exercises, criteria, p
       />
       {m.miniProject ? <p><strong>Mini-projet :</strong> {m.miniProject}</p> : null}
 
-      <h4 className="nova-kicker">Leçons</h4>
+      <h4 className="nova-kicker module-sub">
+        Leçons <span className="module-sub-count">{lessons.filter((l) => l.seen).length} sur {lessons.length} vues</span>
+      </h4>
       <ul className="item-list">
         {lessons.map((l) => (
           <li key={l.id} className="item-row">
@@ -70,7 +72,12 @@ export default function ModuleBlock({ module: m, lessons, exercises, criteria, p
       </ul>
       <AddInline label="Ajouter une leçon" onAdd={(title) => void createLesson({ moduleId: m.id, title }, database)} />
 
-      <h4 className="nova-kicker">Exercices</h4>
+      <h4 className="nova-kicker module-sub">
+        Exercices{' '}
+        <span className="module-sub-count">
+          {exercises.filter((e) => e.state === 'VALIDE').length} sur {exercises.length} validés
+        </span>
+      </h4>
       <ul className="item-list">
         {exercises.map((e) => (
           <li key={e.id} className="item-row">
@@ -109,7 +116,12 @@ export default function ModuleBlock({ module: m, lessons, exercises, criteria, p
       </ul>
       <AddInline label="Ajouter un exercice" onAdd={(statement) => void createExercise({ moduleId: m.id, statement }, database)} />
 
-      <h4 className="nova-kicker">Critères de validation</h4>
+      <h4 className="nova-kicker module-sub">
+        Critères de validation{' '}
+        <span className="module-sub-count">
+          {criteria.filter((c) => c.met).length} sur {criteria.length} atteints
+        </span>
+      </h4>
       <CriteriaList criteria={criteria} database={database} />
       <AddInline label="Ajouter un critère" onAdd={(label) => void createCriterion({ moduleId: m.id, label }, database)} />
     </section>

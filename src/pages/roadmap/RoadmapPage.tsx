@@ -2,11 +2,13 @@ import { db, type RoadmapDB } from '@/db/db'
 import { useLive } from '@/db/hooks'
 import { realSkillProgress } from '@/db/repo/dashboard'
 import { listCriteria, listExercises, listModules, listSkills } from '@/db/repo/learning'
-import { SKILL_PRIORITY_LABELS, type SkillPriority } from '@/domain/types'
+import { SKILL_PRIORITY_LABELS, type MasteryLevel, type SkillPriority } from '@/domain/types'
 import Empty from '@/ui/Empty'
+import Ring from '@/ui/Ring'
 import SkillCard from './SkillCard'
 
 const ORDER: SkillPriority[] = ['ELEVEE', 'INTERMEDIAIRE', 'COMPLEMENTAIRE']
+const ON_THE_WAY: MasteryLevel[] = ['EN_APPRENTISSAGE', 'EN_PRATIQUE', 'A_CONSOLIDER']
 
 export default function RoadmapPage({ database = db }: { database?: RoadmapDB }) {
   const data = useLive(async () => {
@@ -17,33 +19,68 @@ export default function RoadmapPage({ database = db }: { database?: RoadmapDB })
   }, [database])
   if (!data) return <div role="status" className="nova-kicker">Chargement…</div>
 
+  const count = data.skills.length
+  const average = count ? data.skills.reduce((sum, s) => sum + (data.progress[s.id] ?? 0), 0) / count : 0
+  const mastered = data.skills.filter((s) => s.level === 'MAITRISE').length
+  const onTheWay = data.skills.filter((s) => ON_THE_WAY.includes(s.level)).length
+  const unrated = data.skills.filter((s) => s.level === 'A_EVALUER').length
+
   return (
-    <div>
+    <div className="roadmap-page">
       <header style={{ marginBottom: 14 }}>
         <h1 className="nova-page-title">Roadmap</h1>
         <p className="nova-kicker">Ta progression réelle repose sur les exercices validés et les critères atteints.</p>
       </header>
-      {data.skills.length === 0 ? (
+      {count === 0 ? (
         <Empty title="Aucune compétence" />
       ) : (
-        <div className="skill-groups">
-          {ORDER.map((priority) => {
-            const group = data.skills.filter((s) => s.priority === priority)
-            if (group.length === 0) return null
-            return (
-              <section key={priority} aria-labelledby={`prio-${priority}`}>
-                <h2 className="panel-title" id={`prio-${priority}`} style={{ marginBottom: 10 }}>
-                  {SKILL_PRIORITY_LABELS[priority]}
-                </h2>
-                <div className="skill-grid">
-                  {group.map((s) => (
-                    <SkillCard key={s.id} skill={s} progress={data.progress[s.id] ?? 0} />
-                  ))}
+        <>
+          <section className="roadmap-summary" aria-label="Résumé de la Roadmap">
+            <Ring value={average} label="Progression globale" size={112} showValue className="roadmap-summary-ring" />
+            <div className="roadmap-summary-text">
+              <p className="roadmap-summary-title">Progression globale</p>
+              <p className="roadmap-summary-caption">Moyenne de tes {count} compétences</p>
+              <dl className="roadmap-stats">
+                <div>
+                  <dt>Maîtrisées</dt>
+                  <dd>{mastered}</dd>
                 </div>
-              </section>
-            )
-          })}
-        </div>
+                <div>
+                  <dt>En cours</dt>
+                  <dd>{onTheWay}</dd>
+                </div>
+                <div>
+                  <dt>Sans niveau</dt>
+                  <dd>{unrated}</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          <div className="skill-groups">
+            {ORDER.map((priority) => {
+              const group = data.skills.filter((s) => s.priority === priority)
+              if (group.length === 0) return null
+              return (
+                <section key={priority} aria-labelledby={`prio-${priority}`}>
+                  <div className="skill-group-head">
+                    <h2 className="panel-title" id={`prio-${priority}`}>
+                      {SKILL_PRIORITY_LABELS[priority]}
+                    </h2>
+                    <span className="skill-group-count">
+                      {group.length} {group.length > 1 ? 'compétences' : 'compétence'}
+                    </span>
+                  </div>
+                  <div className="skill-grid">
+                    {group.map((s) => (
+                      <SkillCard key={s.id} skill={s} progress={data.progress[s.id] ?? 0} />
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+        </>
       )}
     </div>
   )

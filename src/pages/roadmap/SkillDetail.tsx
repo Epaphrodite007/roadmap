@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { ChevronLeft } from 'lucide-react'
 import { db, type RoadmapDB } from '@/db/db'
 import { useLive } from '@/db/hooks'
 import { realSkillProgress } from '@/db/repo/dashboard'
@@ -7,15 +8,41 @@ import {
   updateSkill,
 } from '@/db/repo/learning'
 import { moduleProgress, suggestLevel } from '@/domain/progress'
-import { SKILL_PRIORITY_LABELS, type Resource } from '@/domain/types'
+import { MASTERY_LABELS, SKILL_PRIORITY_LABELS, type MasteryLevel, type Resource } from '@/domain/types'
 import Badge from '@/ui/Badge'
 import Empty from '@/ui/Empty'
 import OriginMark from '@/ui/OriginMark'
-import ProgressBar from '@/ui/ProgressBar'
+import Ring from '@/ui/Ring'
 import AddInline from './AddInline'
 import Editable from './Editable'
 import LevelConfirm from './LevelConfirm'
 import ModuleBlock, { CriteriaList } from './ModuleBlock'
+import SkillIcon, { skillHue } from './SkillIcon'
+
+/* L'échelle des niveaux, de « Non commencé » à « Maîtrisé » (« À évaluer » se place avant). */
+const LADDER: MasteryLevel[] = ['NON_COMMENCE', 'EN_APPRENTISSAGE', 'EN_PRATIQUE', 'A_CONSOLIDER', 'MAITRISE']
+
+function Ladder({ current, suggested }: { current: MasteryLevel; suggested: MasteryLevel }) {
+  const reached = LADDER.indexOf(current)
+  return (
+    <ol className="ladder" aria-hidden="true">
+      {LADDER.map((level, i) => {
+        const cls = ['ladder-step']
+        if (i <= reached) cls.push('is-reached')
+        if (level === current) cls.push('is-current')
+        if (level === suggested && suggested !== current) cls.push('is-suggested')
+        return (
+          <li key={level} className={cls.join(' ')}>
+            <span className="ladder-dot" />
+            <span className="ladder-label">{MASTERY_LABELS[level]}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
 
 const formatResources = (rs: Resource[]) => rs.map((r) => (r.url ? `${r.title} | ${r.url}` : r.title)).join('\n')
 const parseResources = (text: string): Resource[] =>
@@ -71,18 +98,38 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
     masteryCriteria: mastery,
   })
 
+  const validated = exercises.filter((e) => e.state === 'VALIDE').length
+  const allCriteria = [...moduleCriteria, ...mastery]
+  const metCount = allCriteria.filter((c) => c.met).length
+  const moduleProgresses = modules.map((m) =>
+    moduleProgress(exercises.filter((e) => e.moduleId === m.id), moduleCriteria.filter((c) => c.moduleId === m.id)),
+  )
+  const scrollToModule = (id: string) =>
+    document.getElementById(`mod-${id}`)?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
   return (
-    <div className="skill-detail">
-      <header>
-        <p className="nova-kicker"><Link to="/roadmap">Roadmap</Link></p>
-        <h1 className="nova-page-title">
-          {skill.code}. <Editable value={skill.title} label="le titre de la compétence" onSave={(title) => void updateSkill(skill.id, { title }, database)} />
-        </h1>
-        <div className="skill-meta">
-          <Badge>{SKILL_PRIORITY_LABELS[skill.priority]}</Badge>
-          <OriginMark origin={skill.origin} />
+    <div className="skill-detail" data-hue={skillHue(skill.code)}>
+      <header className="skill-hero">
+        <p className="back-link">
+          <Link to="/roadmap">
+            <ChevronLeft aria-hidden="true" />
+            Roadmap
+          </Link>
+        </p>
+        <div className="skill-hero-top">
+          <SkillIcon code={skill.code} size="lg" />
+          <div className="skill-hero-text">
+            <h1 className="nova-page-title">
+              <Editable value={skill.title} label="le titre de la compétence" onSave={(title) => void updateSkill(skill.id, { title }, database)} />
+            </h1>
+            <div className="skill-meta">
+              <Badge>{`Priorité ${SKILL_PRIORITY_LABELS[skill.priority].toLowerCase()}`}</Badge>
+              <span className="roadmap-hint">{plural(modules.length, 'module', 'modules')}</span>
+              <OriginMark origin={skill.origin} />
+            </div>
+          </div>
         </div>
-        <p>
+        <p className="skill-objective">
           <Editable
             value={skill.objective}
             label="l'objectif de la compétence"
@@ -91,14 +138,23 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
             onSave={(objective) => void updateSkill(skill.id, { objective }, database)}
           />
         </p>
-        {required.length > 0 ? <p>Nécessite : {required.map((s) => s.title).join(', ')}</p> : null}
+        {required.length > 0 ? <p className="skill-requires">Nécessite : {required.map((s) => s.title).join(', ')}</p> : null}
       </header>
 
-      <section className="panel" aria-label="Niveau">
-        <ProgressBar value={progress} label={`Progression ${skill.title}`} />
-        <p className="roadmap-hint">{Math.round(progress * 100)} % de progression réelle</p>
+      <section className="panel skill-level" aria-label="Niveau">
+        <div className="skill-level-top">
+          <Ring value={progress} label={`Progression ${skill.title}`} size={116} showValue className="skill-level-ring" />
+          <div>
+            <p className="skill-level-title">Progression réelle</p>
+            <p className="roadmap-hint">
+              {validated} sur {plural(exercises.length, 'exercice validé', 'exercices validés')}, {metCount} sur{' '}
+              {plural(allCriteria.length, 'critère atteint', 'critères atteints')}.
+            </p>
+          </div>
+        </div>
+        <Ladder current={skill.level} suggested={suggested} />
         <LevelConfirm current={skill.level} suggested={suggested} onConfirm={async (level) => void (await confirmLevel(skill.id, level, database))} />
-        <p>
+        <p className="skill-note">
           Note d’évaluation :{' '}
           <Editable
             value={skill.evaluationNote}
@@ -110,7 +166,7 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
         </p>
       </section>
 
-      <section className="panel" aria-label="Ressources">
+      <section className="panel skill-resources" aria-label="Ressources">
         <h2 className="panel-title">Ressources</h2>
         <ul className="item-list">
           {skill.resources.map((r, i) => (
@@ -139,15 +195,28 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
         <AddInline label="Ajouter un critère de maîtrise" onAdd={(label) => void createCriterion({ skillId: skill.id, label }, database)} />
       </section>
 
-      <h2 className="panel-title">Modules</h2>
-      {modules.map((m) => (
+      <div className="modules-head">
+        <h2 className="panel-title">Modules</h2>
+        {modules.length > 1 ? (
+          <nav className="module-strip" aria-label="Aller à un module">
+            {modules.map((m, i) => (
+              <button key={m.id} type="button" className="module-chip" onClick={() => scrollToModule(m.id)}>
+                <Ring value={moduleProgresses[i]} size={30} />
+                <span className="module-chip-code">{m.code}</span>
+                <span className="module-chip-title">{m.title}</span>
+              </button>
+            ))}
+          </nav>
+        ) : null}
+      </div>
+      {modules.map((m, i) => (
         <ModuleBlock
           key={m.id}
           module={m}
           lessons={lessons.filter((l) => l.moduleId === m.id)}
           exercises={exercises.filter((e) => e.moduleId === m.id)}
           criteria={moduleCriteria.filter((c) => c.moduleId === m.id)}
-          progress={moduleProgress(exercises.filter((e) => e.moduleId === m.id), moduleCriteria.filter((c) => c.moduleId === m.id))}
+          progress={moduleProgresses[i]}
           database={database}
         />
       ))}

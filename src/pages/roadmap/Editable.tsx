@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Pencil } from 'lucide-react'
 import Button from '@/ui/Button'
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
   hideValue?: boolean
 }
 
-/** Texte modifiable sur place : bouton « Modifier », puis Enregistrer / Annuler. */
+/** Texte modifiable sur place : un petit crayon, puis Enregistrer / Annuler. */
 export default function Editable({ value, label, onSave, multiline = false, allowEmpty = false, className, hideValue = false }: Props) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
@@ -23,14 +24,16 @@ export default function Editable({ value, label, onSave, multiline = false, allo
         {hideValue ? null : <>{value || <em className="roadmap-hint">—</em>}{' '}</>}
         <button
           type="button"
-          className="task-link"
+          className={hideValue ? 'edit-btn is-labelled' : 'edit-btn'}
           aria-label={`Modifier ${label}`}
+          title="Modifier"
           onClick={() => {
             setDraft(value)
             setEditing(true)
           }}
         >
-          Modifier
+          <Pencil aria-hidden="true" />
+          {hideValue ? <span aria-hidden="true">Modifier</span> : null}
         </button>
       </span>
     )

@@ -2,7 +2,7 @@ import { db, type RoadmapDB } from '@/db/db'
 import { useLive } from '@/db/hooks'
 import { alive } from '@/db/repo/base'
 import { loadDashboard } from '@/db/repo/dashboard'
-import { formatDayFr, todayLocal } from '@/domain/dates'
+import { todayLocal } from '@/domain/dates'
 import ActiveProjects from './ActiveProjects'
 import Deadlines from './Deadlines'
 import PrepCard from './PrepCard'
@@ -20,37 +20,44 @@ export default function Dashboard({ database = db, today = todayLocal() }: Props
 
   const countdown = data.countdownDays >= 0 ? `J-${data.countdownDays}` : `J+${-data.countdownDays}`
   const name = data.profile?.firstName
+  const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
   return (
     <div className="dash">
-      <section className="cockpit" aria-labelledby="dash-hello">
-        <div className="cockpit-text">
-          <h1 className="nova-page-title cockpit-hello" id="dash-hello">{name ? `Bonjour, ${name}` : 'Bonjour'}</h1>
-          {data.priorityGoal ? <p className="cockpit-goal">{data.priorityGoal.title}</p> : null}
-          <p className="cockpit-count">
-            <strong className="countdown">{countdown}</strong>
-            <span className="cockpit-count-meta">échéance le {formatDayFr(data.targetDate)}</span>
-          </p>
+      <section className="folio" aria-labelledby="dash-hello">
+        <h1 className="nova-page-title folio-hello" id="dash-hello">{name ? `Bonjour, ${name}` : 'Bonjour'}</h1>
+        {data.priorityGoal ? <p className="folio-goal">{data.priorityGoal.title}</p> : null}
 
-          <dl className="instruments">
-            <div className="instrument">
-              <dt className="kpi-label">Planning 7 j</dt>
-              <dd className="kpi-value">{data.planned7d}</dd>
-              <dd className="kpi-meta">tâches à échéance</dd>
-            </div>
-            <div className="instrument">
-              <dt className="kpi-label">Tâches actives</dt>
-              <dd className="kpi-value">{data.activeTasks}</dd>
-              <dd className={`kpi-meta${data.overdueTasks > 0 ? ' is-alert' : ''}`}>{data.overdueTasks} en retard</dd>
-            </div>
-            <div className="instrument instrument-phase">
-              <dt className="kpi-label">Étape en cours</dt>
-              <dd className="kpi-value">{data.phase ? `Phase ${data.phase.number}` : '—'}</dd>
-              <dd className="kpi-meta">{data.phase ? data.phase.objective : 'Aucune phase en cours'}</dd>
-              {data.phaseDaysLeft !== null ? <dd className="kpi-meta">{data.phaseDaysLeft} j restants</dd> : null}
-            </div>
-          </dl>
-        </div>
-        <PrepCard real={data.prepReal} planned={data.prepPlanned} phases={phases ?? []} today={today} />
+        <PrepCard
+          real={data.prepReal}
+          planned={data.prepPlanned}
+          phases={phases ?? []}
+          today={today}
+          target={data.targetDate}
+          countdown={countdown}
+        />
+
+        <p className="folio-summary">
+          {data.phase ? (
+            <>
+              Tu es en <strong>{`Phase ${data.phase.number}`}</strong>, <em>{data.phase.objective}</em>
+              {data.phaseDaysLeft !== null ? `, encore ${plural(data.phaseDaysLeft, 'jour', 'jours')}` : ''}.{' '}
+            </>
+          ) : (
+            <>Aucune phase n'est en cours. </>
+          )}
+          {data.planned7d === 0
+            ? "Aucune tâche n'arrive à échéance d'ici 7 jours. "
+            : `${plural(data.planned7d, 'tâche arrive', 'tâches arrivent')} à échéance d'ici 7 jours. `}
+          {data.activeTasks === 0
+            ? "Aucune tâche n'est active."
+            : plural(data.activeTasks, 'tâche est active', 'tâches sont actives')}
+          {data.activeTasks > 0 && data.overdueTasks > 0 ? (
+            <>
+              , dont <span className="is-alert">{data.overdueTasks} en retard</span>
+            </>
+          ) : null}
+          {data.activeTasks > 0 ? '.' : null}
+        </p>
       </section>
 
       <div className="bento">

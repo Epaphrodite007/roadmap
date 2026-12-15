@@ -4,7 +4,7 @@ import { titleFor } from '@/shell/routeTitles'
 import { THEME_LABELS, type ThemeMode } from '@/theme/theme'
 
 interface Props {
-  /** Conservé pour compatibilité : la navigation passe par le dock. */
+  /** Conservé pour compatibilité : la navigation passe par les onglets. */
   onMenu?: () => void
   theme: ThemeMode
   onCycleTheme: () => void

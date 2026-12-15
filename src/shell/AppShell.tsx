@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from '@/shell/Sidebar'
-import Sky from '@/shell/Sky'
 import Topbar from '@/shell/Topbar'
 import TaskForm from '@/pages/tasks/TaskForm'
 import Modal from '@/ui/Modal'
@@ -28,10 +27,8 @@ export default function AppShell() {
 
   return (
     <div className="app-shell">
-      <Sky />
       <div className="app-main">
         <Topbar theme={theme} onCycleTheme={cycleTheme} onAdd={() => setAdding(true)} />
-        {/* La clé relance l'entrée de page à chaque changement d'écran. */}
         <main className="main-viewport" data-page key={pathname.split('/')[1] ?? ''}>
           <Outlet />
         </main>

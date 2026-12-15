@@ -1,0 +1,5 @@
+CREATE TABLE eleves (
+    id INTEGER PRIMARY KEY,
+    nom TEXT NOT NULL,
+    note INTEGER NOT NULL
+);

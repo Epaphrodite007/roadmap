@@ -807,3 +807,19 @@
   .task-cols[data-cols="4"], .task-cols[data-cols="7"] { grid-template-columns: 1fr; }
   .task-form-row { grid-template-columns: 1fr; }
 }
+
+/* Utilitaires propres à la Roadmap (même langage visuel) */
+.skill-groups { display: flex; flex-direction: column; gap: 22px; }
+.skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.skill-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; }
+.skill-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.skill-detail { display: flex; flex-direction: column; gap: 16px; }
+.skill-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.module-block { background: var(--card); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+.item-list { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.item-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--r-md); background: var(--chip); font-size: 14px; }
+.item-row-main { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 8px; }
+.edit-inline { display: flex; flex: 1; gap: 6px; align-items: center; min-width: 200px; }
+.edit-inline .nova-input { flex: 1; min-width: 0; }
+.level-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.roadmap-hint { color: var(--ink-3); font-size: 12.5px; }

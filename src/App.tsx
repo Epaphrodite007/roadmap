@@ -4,6 +4,8 @@ import { db } from '@/db/db'
 import { seedIfEmpty } from '@/seed/seed'
 import AppShell from '@/shell/AppShell'
 import Dashboard from '@/pages/dashboard/Dashboard'
+import RoadmapPage from '@/pages/roadmap/RoadmapPage'
+import SkillDetail from '@/pages/roadmap/SkillDetail'
 import TasksPage from '@/pages/tasks/TasksPage'
 
 function Placeholder({ title }: { title: string }) {
@@ -42,7 +44,8 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/taches" element={<TasksPage />} />
-          <Route path="/roadmap" element={<Placeholder title="Roadmap" />} />
+          <Route path="/roadmap" element={<RoadmapPage />} />
+          <Route path="/roadmap/:skillId" element={<SkillDetail />} />
           <Route path="/parametres" element={<Placeholder title="Paramètres" />} />
         </Route>
       </Routes>

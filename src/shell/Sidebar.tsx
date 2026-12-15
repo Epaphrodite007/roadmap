@@ -22,22 +22,24 @@ interface Props {
 function useCompactOnScroll() {
   const [compact, setCompact] = useState(false)
   useEffect(() => {
-    let last = window.scrollY
+    // On lit la position de défilement de la page, quel que soit l'élément qui défile.
+    const read = () => window.scrollY || document.scrollingElement?.scrollTop || 0
+    let last = read()
     let frame = 0
     const onScroll = () => {
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        const y = window.scrollY
+        const y = read()
         if (y < 60) setCompact(false)
         else if (y > last + 6) setCompact(true)
         else if (y < last - 6) setCompact(false)
         last = y
       })
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true })
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      document.removeEventListener('scroll', onScroll, { capture: true })
       cancelAnimationFrame(frame)
     }
   }, [])

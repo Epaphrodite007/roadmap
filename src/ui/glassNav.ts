@@ -34,6 +34,8 @@ export function useGlassNav() {
     const doc = document as VTDocument
     if (typeof doc.startViewTransition !== 'function') return
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const target = typeof to === 'string' ? to : (to.pathname ?? '')
+    if (target === window.location.pathname || window.location.hash === `#${target}`) return
     e.preventDefault()
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const root = document.documentElement

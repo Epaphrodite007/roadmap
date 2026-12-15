@@ -2462,10 +2462,11 @@ input[type="checkbox"]:checked {
 /* ---------------------------------------------------------------- Transitions entre les pages */
 
 /* La barre d'onglets et la barre du haut restent en place pendant la transition */
-.tabbar {
+/* Le nom n'est posé que pendant une transition : posé en permanence, il perturbe le rendu de Safari sur iPhone. */
+html[data-nav] .tabbar {
   view-transition-name: tabbar;
 }
-.topbar {
+html[data-nav] .topbar {
   view-transition-name: topbar;
 }
 ::view-transition-old(tabbar) {
@@ -2570,7 +2571,13 @@ html[data-nav]::view-transition-new(root) {
 /* Sans View Transitions : la page apparaît quand même en douceur */
 @supports not (view-transition-name: none) {
   .main-viewport > :not(.voyage) {
-    animation: vt-settle 0.5s var(--spring-soft) both;
+    animation: vt-fade-in 0.4s var(--spring-soft) backwards;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 
@@ -2622,4 +2629,42 @@ html[data-nav]::view-transition-new(root) {
   .main-viewport > * {
     animation: scrim-in 0.2s ease both !important;
   }
+}
+
+/* ================================================================ Correctif Safari iPhone */
+/*
+ * Sur iPhone, Safari n'arrivait plus à dessiner le contenu des cartes et d'une partie de la
+ * barre d'onglets : trop de couches floutées (backdrop-filter), dont des boutons en verre posés
+ * dans des cartes elles-mêmes en verre. Le flou n'est gardé que là où du contenu passe vraiment
+ * dessous : la barre du haut, la barre d'onglets et les fenêtres. Les cartes et les boutons
+ * gardent l'aspect du verre (teinte translucide, reflet, liseré) sans flou.
+ */
+.hero-card,
+.panel,
+.nova-card,
+.task-card,
+.roadmap-summary,
+.module-block,
+.module-chip,
+.skill-grid,
+.skill-card,
+.icon-btn,
+.nova-btn-primary,
+.nova-btn-secondary,
+.nova-segmented,
+.edit-btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.topbar .icon-btn,
+.topbar .nova-btn-secondary {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* La lentille passe toujours sous les onglets */
+.tabbar-nav::before {
+  z-index: 0;
+}
+.tabbar-nav > .tab {
+  z-index: 1;
 }

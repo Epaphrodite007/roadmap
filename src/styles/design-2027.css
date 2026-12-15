@@ -1800,3 +1800,94 @@ select.nova-input {
     -webkit-backdrop-filter: none;
   }
 }
+
+/* ---------------------------------------------------------------- Rien ne dépasse de l'écran */
+
+/* Filet de sécurité : la page ne défile jamais de côté. clip ne crée pas de
+   conteneur de défilement, donc la barre du haut reste collée. */
+html {
+  overflow-x: hidden;
+}
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+.app-main,
+.main-viewport {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (width > 900px) {
+  .app-main {
+    max-width: calc(100% - var(--side-w));
+  }
+  .main-viewport {
+    max-width: 1120px;
+  }
+}
+/* Les longs mots et les liens se coupent au lieu de pousser la page */
+.main-viewport {
+  overflow-wrap: break-word;
+}
+.main-viewport a,
+.skill-resources li,
+.nova-page-title,
+.dash-row,
+.item-row-main,
+.task-card {
+  overflow-wrap: anywhere;
+}
+/* Les métadonnées des lignes passent à la ligne au lieu de déborder */
+.dash-row-meta {
+  white-space: normal;
+}
+.dash-row > label,
+.dash-row > span,
+.dash-row > div {
+  min-width: 0;
+}
+/* Largeurs minimales qui ne dépassent plus leur carte */
+.item-row-main {
+  min-width: min(160px, 100%);
+}
+.edit-inline {
+  min-width: min(200px, 100%);
+  flex-wrap: wrap;
+}
+.nova-input,
+select,
+textarea {
+  max-width: 100%;
+}
+img,
+svg,
+video {
+  max-width: 100%;
+}
+/* Grilles : une colonne ne force jamais une largeur plus grande que l'écran */
+@media (width > 600px) {
+  .skill-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  }
+}
+/* Semaine en 7 colonnes : seulement quand il y a la place */
+@media (width > 1100px) and (width <= 1500px) {
+  .task-cols[data-cols="7"] {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+.task-col,
+.task-card {
+  min-width: 0;
+}
+.task-card-actions > * {
+  max-width: 100%;
+}
+/* L'étiquette de l'objectif sur la frise reste dans la carte */
+.timeline-target-label {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -6,9 +6,9 @@ import type { Criterion, Exercise, Goal, ItemState, LearningModule, Phase, Skill
 
 /** Couleur d'une compétence selon sa priorité, dans la scène du voyage. */
 export const PRIORITY_COLORS: Record<SkillPriority, string> = {
-  ELEVEE: '#7AA7FF',
-  INTERMEDIAIRE: '#3FBF8F',
-  COMPLEMENTAIRE: '#C9A0F5',
+  ELEVEE: '#409CFF',
+  INTERMEDIAIRE: '#30D158',
+  COMPLEMENTAIRE: '#BF5AF2',
 }
 
 export type VoyageGoal = { title: string; due: string; state: ItemState }

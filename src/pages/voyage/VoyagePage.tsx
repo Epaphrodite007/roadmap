@@ -51,6 +51,19 @@ export default function VoyagePage({ database = db, today = todayLocal() }: Prop
 
   if (!data) return <div role="status" className="nova-kicker">Chargement…</div>
 
+  const chevron = (d: string) => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  )
+  const sheetHead = (title: string) => (
+    <div className="shead">
+      <span className="grabber" aria-hidden="true" />
+      <h3>{title}</h3>
+      <button type="button" className="close" data-close aria-label="Fermer">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  )
+
   return (
     <div className="voyage" ref={rootRef} data-testid="voyage">
       <div id="v-stage">
@@ -58,23 +71,29 @@ export default function VoyagePage({ database = db, today = todayLocal() }: Prop
         <div id="v-num" className="fx" aria-hidden="true" />
         <div id="v-ui" className="wait">
           <header>
-            <Link to="/" className="icon glass press" aria-label="Revenir à la vue d'ensemble">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-            </Link>
-            <div>
-              <div className="over">Ma roadmap</div>
-              <h1>2027</h1>
-              <div className="note" id="v-note" />
+            <Link to="/" className="icon glass press" aria-label="Revenir à la vue d'ensemble">{chevron('M15 6l-6 6 6 6')}</Link>
+            <div className="head-text">
+              <h1>Ton voyage</h1>
+              <p className="note" id="v-note" />
             </div>
             <div className="tools">
               <button type="button" id="v-motionBtn" className="icon glass press" aria-label="Activer le mouvement du téléphone" hidden>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M3 8c-1.3 2.5-1.3 5.5 0 8M21 8c1.3 2.5 1.3 5.5 0 8" /></svg>
               </button>
               <button type="button" id="v-allBtn" className="icon glass press" aria-label="Voir toutes les phases" aria-expanded="false">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="12" r="2" /></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" /></svg>
               </button>
               <div className="ring" role="img" id="v-ringWrap" aria-label="Préparation 2027">
-                <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="24" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4" /><circle id="v-ringArc" cx="29" cy="29" r="24" fill="none" stroke="#D4AF6A" strokeWidth="4" strokeLinecap="round" strokeDasharray="0 151" /></svg>
+                <svg width="52" height="52" viewBox="0 0 58 58" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="v-ringGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#64D2FF" />
+                      <stop offset="1" stopColor="#0A84FF" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="29" cy="29" r="24" fill="none" stroke="rgba(120,160,255,.18)" strokeWidth="6" />
+                  <circle id="v-ringArc" cx="29" cy="29" r="24" fill="none" stroke="url(#v-ringGrad)" strokeWidth="6" strokeLinecap="round" strokeDasharray="0 151" />
+                </svg>
                 <b id="v-ringTxt">0%</b>
               </div>
             </div>
@@ -82,27 +101,30 @@ export default function VoyagePage({ database = db, today = todayLocal() }: Prop
           <div className="spacer" />
           <section id="v-content" className="fx" aria-live="polite" />
           <nav aria-label="Voyager dans les phases">
-            <button type="button" id="v-prev" className="icon glass press" aria-label="Phase précédente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
-            <div id="v-ticks" />
-            <button type="button" id="v-next" className="icon glass press" aria-label="Phase suivante"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+            <button type="button" id="v-prev" className="icon glass press" aria-label="Phase précédente">{chevron('M15 6l-6 6 6 6')}</button>
+            <div id="v-ticks" className="glass" />
+            <button type="button" id="v-next" className="icon glass press" aria-label="Phase suivante">{chevron('M9 6l6 6-6 6')}</button>
           </nav>
           <button type="button" id="v-weekBtn" className="glass press" aria-expanded="false" aria-controls="v-week">
-            <span className="dot" /><strong>Cette semaine</strong><small id="v-weekCount" />
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A7ABB0" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+            <span className="week-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </span>
+            <strong>Cette semaine</strong><small id="v-weekCount" />
+            <svg className="up" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
           </button>
         </div>
 
         <section id="v-week" className="sheet" role="dialog" aria-label="Cette semaine">
-          <div className="shead"><h3>Cette semaine</h3><button type="button" className="icon" data-close aria-label="Fermer" style={{ background: 'none', border: 0 }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A7ABB0" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button></div>
+          {sheetHead('Cette semaine')}
           <div id="v-acts" />
         </section>
 
         <section id="v-all" className="sheet" role="dialog" aria-label="Toutes les phases">
-          <div className="shead"><h3>Toutes les phases</h3><button type="button" className="icon" data-close aria-label="Fermer" style={{ background: 'none', border: 0 }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A7ABB0" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button></div>
+          {sheetHead('Toutes les phases')}
           <div id="v-grid" />
         </section>
 
-        <div id="v-intro" aria-hidden="true"><strong>2027</strong><span>Ton voyage</span></div>
+        <div id="v-intro" aria-hidden="true"><strong>2027</strong><span>Ton voyage jusqu’au stage</span></div>
       </div>
     </div>
   )

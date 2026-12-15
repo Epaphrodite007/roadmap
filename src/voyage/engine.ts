@@ -6,7 +6,8 @@ import type { VoyageData, VoyageStation, VoyageWeekItem } from './model'
  * rend une fonction de nettoyage pour React.
  */
 
-const GOLD = '#D4AF6A'
+/** Bleu système d'Apple en mode sombre : la couleur du chemin et des phases. */
+const ACCENT = '#409CFF'
 const SEG = 14
 const CAMZ = 9.5
 const CAMY = -3.6
@@ -14,7 +15,7 @@ const CAMY = -3.6
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
 const hex = (h: string): [number, number, number] => {
-  const n = parseInt(h.replace('#', ''), 16) || 0xd4af6a
+  const n = parseInt(h.replace('#', ''), 16) || 0x409cff
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 const clampPct = (v: number) => Math.max(0, Math.min(100, Number.isFinite(v) ? v : 0))
@@ -56,12 +57,12 @@ function buildPoints(data: VoyageData): Float32Array {
   const push = (x: number, y: number, z: number, r: number, g: number, b: number, k: number, s: number) => out.push(x, y, z, r, g, b, k, s)
   const n = data.stations.length
   const skillCols = [...new Set(data.stations.flatMap((s) => s.skills.map((k) => k.color)))].map(hex)
-  const dcols = skillCols.length ? skillCols : [hex(GOLD)]
-  // Poussière dorée
+  const dcols = skillCols.length ? skillCols : [hex(ACCENT)]
+  // Poussière d'étoiles, blanc froid
   for (let i = 0; i < 2600; i++) {
     const a = R() * Math.PI * 2, rad = 1.2 + Math.pow(R(), 0.55) * 11, z = 50 - R() * (n * SEG + 90), q = R()
     let c: number[]
-    if (q < 0.68) { const v = 0.35 + R() * 0.65; c = [0.85 * v, 0.69 * v, 0.42 * v] }
+    if (q < 0.68) { const v = 0.3 + R() * 0.6; c = [0.72 * v, 0.8 * v, 0.95 * v] }
     else if (q < 0.9) { const v = 0.35 + R() * 0.4; c = [v, v, v * 1.05] }
     else c = dcols[Math.floor(R() * dcols.length)].map((x) => x * 0.6)
     push(Math.cos(a) * rad, Math.sin(a) * rad, z, c[0], c[1], c[2], 0, 0.5 + R() * 1.1)
@@ -85,7 +86,7 @@ function buildPoints(data: VoyageData): Float32Array {
     }
     for (let j = 0; j < 70; j++) {
       const a = R() * Math.PI * 2, rr = 4.1 + R() * 0.5
-      push(Math.cos(a) * rr, Math.sin(a) * rr, z + (R() - 0.5) * 0.6, 0.3, 0.26, 0.18, 2, 0.9)
+      push(Math.cos(a) * rr, Math.sin(a) * rr, z + (R() - 0.5) * 0.6, 0.2, 0.24, 0.3, 2, 0.9)
     }
     st.skills.forEach((sk, ci) => {
       const c = hex(sk.color), base = ci * ((Math.PI * 2) / st.skills.length) + i * 0.7
@@ -98,7 +99,7 @@ function buildPoints(data: VoyageData): Float32Array {
   // Étoiles filantes
   for (let s = 0; s < 28; s++) {
     const a = R() * Math.PI * 2, rr = 2 + R() * 8, x = Math.cos(a) * rr, y = Math.sin(a) * rr
-    for (let j = 0; j < 9; j++) { const v = 1 - j / 9; push(x, y, -j * 0.35, 0.95 * v, 0.85 * v, 0.6 * v, 5, 1.6 * v + 0.3) }
+    for (let j = 0; j < 9; j++) { const v = 1 - j / 9; push(x, y, -j * 0.35, 0.8 * v, 0.88 * v, v, 5, 1.6 * v + 0.3) }
   }
   return new Float32Array(out)
 }
@@ -153,8 +154,8 @@ export function mountVoyage(root: HTMLElement, data: VoyageData, onToggleWeek: (
       const u = (n: string) => g.getUniformLocation(p, n)
       U = { cam: u('uCam'), accent: u('uAccent'), time: u('uTime'), aspect: u('uAspect'), warp: u('uWarp'), dpr: u('uDpr'), selZ: u('uSelZ'), since: u('uSince'), far: u('uFar') }
       g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE)
-      g.clearColor(0.02, 0.024, 0.031, 1)
-      g.uniform3fv(U.accent, hex(GOLD))
+      g.clearColor(0, 0, 0, 1)
+      g.uniform3fv(U.accent, hex(ACCENT))
     }
   }
   if (!U) root.classList.add('no-gl')
@@ -196,34 +197,43 @@ export function mountVoyage(root: HTMLElement, data: VoyageData, onToggleWeek: (
   // ---------- Interface ----------
   const content = $('content'), num = $('num'), ticks = $('ticks'), grid = $('grid')
   const stateLabel = { A_FAIRE: 'À faire', EN_COURS: 'En cours', VALIDE: 'Atteint' } as const
+  const goalMark = { A_FAIRE: '', EN_COURS: '<span class="half"></span>', VALIDE: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>' } as const
   const renderStation = (i: number) => {
     const st: VoyageStation | undefined = data.stations[i]
-    if (!st) { content.innerHTML = '<div class="empty glass">Aucune phase pour l’instant.</div>'; return }
+    if (!st) { content.innerHTML = '<p class="empty">Aucune phase pour l’instant.</p>'; return }
     const tag = i === nowIdx ? 'En cours' : st.pct >= 100 ? 'Accomplie' : i < nowIdx ? 'À rattraper' : 'À venir'
-    const lit = i === nowIdx || st.pct >= 100
-    num.textContent = String(st.number).padStart(2, '0')
-    const goals = st.goals.map((g) =>
-      '<div class="card glass"><div class="meta"><i style="background:' + GOLD + ';box-shadow:0 0 10px ' + GOLD + '"></i><span style="color:' + GOLD + '">Objectif</span><span class="d">' + esc(g.due) + '</span></div>' +
-      '<div class="title">' + esc(g.title) + '</div><div class="state">' + stateLabel[g.state] + '</div></div>').join('')
+    const tone = i === nowIdx ? 'now' : st.pct >= 100 ? 'done' : i < nowIdx ? 'late' : 'next'
+    const pct = clampPct(st.pct)
+    num.textContent = String(st.number)
+    const goals = st.goals.length
+      ? '<section class="grp"><h3>Objectifs</h3><ul>' + st.goals.map((g) =>
+          '<li class="goal st-' + g.state.toLowerCase() + '"><span class="mark" aria-hidden="true">' + goalMark[g.state] + '</span>' +
+          '<span class="gt"><span class="title">' + esc(g.title) + '</span><span class="state">' + stateLabel[g.state] + '</span></span>' +
+          (g.due ? '<span class="d">' + esc(g.due) + '</span>' : '') + '</li>').join('') + '</ul></section>'
+      : ''
     const skills = st.skills.length
-      ? '<div class="card glass skills">' + st.skills.map((s) => {
+      ? '<section class="grp"><h3>Compétences</h3><ul>' + st.skills.map((s) => {
           const c = esc(s.color), p = clampPct(s.pct)
-          return '<div class="srow"><i style="background:' + c + ';box-shadow:0 0 8px ' + c + '"></i><span class="sn">' + esc(s.title) + '</span><div class="track"><div style="width:' + p + '%;background:' + c + '"></div></div><span class="sp">' + p + ' %</span></div>'
-        }).join('') + '</div>'
+          return '<li class="srow"><i style="background:' + c + '"></i><span class="sn">' + esc(s.title) + '</span><span class="sp">' + p + ' %</span><div class="track"><div style="width:' + p + '%;background:' + c + '"></div></div></li>'
+        }).join('') + '</ul></section>'
       : ''
     content.innerHTML =
-      '<div class="mhead"><h2>Phase ' + st.number + '</h2><span class="tag' + (lit ? ' on' : '') + '">' + tag + '</span></div>' +
-      '<div class="obj">' + esc(st.objective) + ' · <span>' + esc(st.dates) + '</span></div>' +
-      '<div class="bar main"><div class="track"><div style="width:' + clampPct(st.pct) + '%;background:' + GOLD + ';box-shadow:0 0 8px ' + GOLD + '"></div></div><span>' + clampPct(st.pct) + ' %</span></div>' +
+      '<div class="mhead"><h2>Phase ' + st.number + '</h2><span class="tag ' + tone + '">' + tag + '</span></div>' +
+      '<p class="obj">' + esc(st.objective) + '</p>' +
+      '<div class="prog"><div class="prog-top"><span>' + esc(st.dates) + '</span><b>' + pct + ' %</b></div><div class="track"><div style="width:' + pct + '%"></div></div></div>' +
       goals + skills
+    content.scrollTop = 0
     $<HTMLButtonElement>('prev').disabled = i === 0
     $<HTMLButtonElement>('next').disabled = i === last
     ;[...ticks.children].forEach((b, j) => b.setAttribute('aria-current', j === i ? 'true' : 'false'))
     ;[...grid.children].forEach((b, j) => b.setAttribute('aria-current', j === i ? 'true' : 'false'))
   }
   ticks.innerHTML = data.stations.map((s, i) => '<button type="button" class="' + (i < nowIdx ? 'past' : '') + '" aria-label="Phase ' + s.number + '"><span></span></button>').join('')
-  grid.innerHTML = data.stations.map((s) =>
-    '<button type="button" class="glass press"><b>Phase ' + s.number + '</b><small>' + esc(s.objective) + '</small><div class="track"><div style="width:' + clampPct(s.pct) + '%;background:' + GOLD + '"></div></div></button>').join('')
+  grid.innerHTML = data.stations.map((s, i) => {
+    const p = clampPct(s.pct)
+    const tone = i === nowIdx ? ' now' : p >= 100 ? ' done' : ''
+    return '<button type="button" class="press' + tone + '"><span class="pc-top"><b>Phase ' + s.number + '</b><span class="pc-pct">' + p + ' %</span></span><small>' + esc(s.objective) + '</small><div class="track"><div style="width:' + p + '%"></div></div></button>'
+  }).join('')
 
   const setWeekOpen = (v: boolean) => {
     $('week').classList.toggle('open', v)
@@ -258,7 +268,7 @@ export function mountVoyage(root: HTMLElement, data: VoyageData, onToggleWeek: (
     const acts = $('acts')
     acts.innerHTML = week.length
       ? week.map((a) =>
-          '<button type="button" class="act" aria-pressed="' + a.done + '" data-id="' + esc(a.id) + '"><span class="box press"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#050608" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="t">' + esc(a.label) + '</span></button>').join('')
+          '<button type="button" class="act" aria-pressed="' + a.done + '" data-id="' + esc(a.id) + '"><span class="box press"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span class="t">' + esc(a.label) + '</span></button>').join('')
       : '<p class="none">Aucun objectif cette semaine.</p>'
     $('weekCount').textContent = week.filter((a) => a.done).length + '/' + week.length + ' faits'
   }
@@ -288,6 +298,7 @@ export function mountVoyage(root: HTMLElement, data: VoyageData, onToggleWeek: (
   const stage = $('stage')
   let down: { x: number; y: number } | null = null
   on(stage, 'pointerdown', (e) => { down = (e.target as HTMLElement).closest('.sheet, a, button') ? null : { x: e.clientX, y: e.clientY } })
+  on(stage, 'pointercancel', () => { down = null })
   on(stage, 'pointerup', (e) => {
     if (!down) return
     const dx = e.clientX - down.x, dy = e.clientY - down.y; down = null

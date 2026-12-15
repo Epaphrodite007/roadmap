@@ -1,88 +1,870 @@
-/* Le voyage : page plein écran, sombre et dorée, posée au-dessus de l'app. */
-.voyage{--v-bg:#050608;--v-ink:#F2F0EA;--v-soft:#A7ABB0;--v-muted:#8B9096;--v-gold:#D4AF6A;--v-glass:rgba(14,17,21,.62);--v-line:rgba(255,255,255,.1);position:fixed;inset:0;z-index:60;background:var(--v-bg);color:var(--v-ink);font:16px/1.5 var(--font-sans);overflow:hidden;color-scheme:dark;-webkit-tap-highlight-color:transparent}
-.voyage *{box-sizing:border-box;min-width:0}
-.voyage #v-stage{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
-.voyage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.voyage.no-gl #v-stage{background:radial-gradient(120% 80% at 50% 20%,#1a1610 0%,#050608 60%)}
-.voyage button,.voyage a{font:inherit;color:inherit;cursor:pointer}
-.voyage button:focus-visible,.voyage a:focus-visible{outline:2px solid var(--v-gold);outline-offset:3px}
-.voyage .glass{background:var(--v-glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--v-line)}
-.voyage #v-ui{position:absolute;inset:0;margin:0 auto;max-width:460px;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));pointer-events:none;transition:opacity .8s ease}
-.voyage #v-ui.wait{opacity:0}
-.voyage #v-ui>*{pointer-events:auto}
-.voyage #v-ui>.spacer{pointer-events:none;flex:1}
-.voyage header{display:flex;align-items:flex-start;gap:10px}
-.voyage .over{font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--v-gold)}
-.voyage h1{margin:2px 0 0;font-size:34px;line-height:1;font-weight:800;letter-spacing:-.03em}
-.voyage .note{font-size:12px;color:var(--v-muted);margin-top:4px}
-.voyage .tools{margin-left:auto;display:flex;gap:8px;align-items:center}
-.voyage .icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
-.voyage .ring{position:relative;width:58px;height:58px;flex:none}
-.voyage .ring svg{transform:rotate(-90deg)}
-.voyage .ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
-.voyage #v-num{position:absolute;left:0;right:0;top:27%;transform:translateY(-50%);text-align:center;pointer-events:none;font-size:clamp(96px,17vh,150px);line-height:1;font-weight:900;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px var(--v-gold)}
-.voyage .fx{transition:opacity .45s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1),filter .45s ease}
-.voyage #v-content{display:flex;flex-direction:column;gap:8px}
-.voyage #v-content.out{opacity:0;transform:translateY(-18px) scale(.98);filter:blur(8px)}
-.voyage #v-content.pre{opacity:0;transform:translateY(26px) scale(.98);filter:blur(8px);transition:none}
-.voyage #v-num.out{opacity:0;transform:translateY(-50%) scale(1.6);filter:blur(8px)}
-.voyage #v-num.pre{opacity:0;transform:translateY(-50%) scale(.6);filter:blur(8px);transition:none}
-.voyage #v-num.hide,.voyage #v-content.hide{opacity:0;pointer-events:none}
-.voyage .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.voyage h2{margin:0;font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
-.voyage .tag{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--v-soft)}
-.voyage .tag.on{color:var(--v-gold)}
-.voyage .obj{font-size:15px;font-weight:600;line-height:1.3}
-.voyage .obj span{color:var(--v-soft);font-weight:500;font-size:13px}
-.voyage .card{border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
-.voyage .meta{display:flex;align-items:center;gap:7px;font-size:11px}
-.voyage .meta i,.voyage .srow i{width:8px;height:8px;border-radius:50%;flex:none}
-.voyage .meta span:first-of-type{font-weight:700;letter-spacing:.04em}
-.voyage .meta .d{margin-left:auto;color:var(--v-soft)}
-.voyage .title{font-size:15px;line-height:1.3;font-weight:600}
-.voyage .state{font-size:12px;color:var(--v-soft)}
-.voyage .skills{gap:9px}
-.voyage .srow{display:flex;align-items:center;gap:8px;font-size:13px}
-.voyage .srow .sn{width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.voyage .srow .sp{min-width:38px;text-align:right;font-size:11px;color:var(--v-soft)}
-.voyage .bar{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--v-soft)}
-.voyage .track{flex:1;height:4px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
-.voyage .track div{height:100%;border-radius:9px}
-.voyage .bar span{min-width:30px;text-align:right}
-.voyage .empty,.voyage .none{font-size:15px;color:var(--v-soft);padding:14px;border-radius:18px;margin:0}
-.voyage nav{margin-top:10px;display:flex;align-items:center;gap:6px}
-.voyage #v-ticks{flex:1;display:flex;justify-content:space-around}
-.voyage #v-ticks button{width:28px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center}
-.voyage #v-ticks span{width:3px;height:10px;border-radius:9px;background:rgba(255,255,255,.22);transition:height .3s,background .3s,box-shadow .3s}
-.voyage #v-ticks .past span{background:rgba(212,175,106,.55)}
-.voyage #v-ticks [aria-current=true] span{height:22px;background:var(--v-gold);box-shadow:0 0 10px var(--v-gold)}
-.voyage .press{transition:transform .15s ease}.voyage .press:active{transform:scale(.94)}
-.voyage button:disabled{opacity:.35;cursor:default}
-.voyage #v-weekBtn{margin-top:8px;width:100%;min-height:50px;padding:0 16px;border-radius:16px;border-color:rgba(212,175,106,.35);display:flex;align-items:center;gap:10px}
-.voyage #v-weekBtn .dot{width:8px;height:8px;border-radius:50%;background:var(--v-gold);box-shadow:0 0 10px var(--v-gold)}
-.voyage #v-weekBtn strong{flex:1;text-align:left;font-size:15px;font-weight:600}
-.voyage #v-weekBtn small{font-size:13px;color:var(--v-soft)}
-.voyage .sheet{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:460px;max-height:75vh;overflow:auto;margin:0 auto;padding:16px 14px 12px;border-radius:24px;background:rgba(12,15,18,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(212,175,106,.3);box-shadow:0 -20px 60px rgba(0,0,0,.6);transform:translateY(130%);transition:transform .5s cubic-bezier(.2,.9,.2,1);visibility:hidden}
-.voyage .sheet.open{transform:none;visibility:visible}
-.voyage .shead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
-.voyage .shead h3{margin:0;font-size:18px}
-.voyage .act{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px;background:none;border:0;border-radius:12px;text-align:left}
-.voyage .box{width:24px;height:24px;flex:none;border-radius:8px;border:2px solid #4A525A;display:flex;align-items:center;justify-content:center;transition:background .25s,border-color .25s,box-shadow .25s}
-.voyage .box svg{opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
-.voyage .act[aria-pressed=true] .box{background:var(--v-gold);border-color:var(--v-gold);box-shadow:0 0 14px var(--v-gold)}
-.voyage .act[aria-pressed=true] .box svg{opacity:1;transform:none}
-.voyage .act .t{flex:1;font-size:15px;line-height:1.3;transition:color .25s}
-.voyage .act[aria-pressed=true] .t{color:var(--v-muted);text-decoration:line-through}
-.voyage #v-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 2px 6px}
-.voyage #v-grid button{min-height:84px;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;text-align:left}
-.voyage #v-grid button[aria-current=true]{border-color:var(--v-gold)}
-.voyage #v-grid b{font-size:14px}
-.voyage #v-grid small{font-size:12px;line-height:1.3;color:var(--v-soft)}
-.voyage #v-grid .track{width:100%;flex:none}
-.voyage #v-intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;animation:v-intro 3.2s ease forwards}
-.voyage #v-intro strong{font-size:clamp(84px,24vw,160px);line-height:1;font-weight:900;letter-spacing:-.06em}
-.voyage #v-intro span{font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--v-gold)}
-@keyframes v-intro{0%{opacity:0;transform:scale(.9);filter:blur(10px)}18%{opacity:1;transform:none;filter:none}62%{opacity:1}100%{opacity:0;transform:scale(1.25);filter:blur(12px);visibility:hidden}}
-.voyage [hidden]{display:none!important}
-@media (min-width:900px){.voyage #v-num{top:30%}}
-@media (prefers-reduced-motion:reduce){.voyage .fx,.voyage .sheet,.voyage #v-ticks span,.voyage .box,.voyage .box svg,.voyage #v-ui{transition:none}.voyage #v-intro{display:none}}
+/*
+ * Le voyage : une page plein écran, toujours sombre, comme une vue de nuit
+ * dans une app d'Apple. Matériaux translucides, police système, chiffres
+ * arrondis, bleu système. Le contenu défile dans son panneau : rien ne sort
+ * de l'écran, même sur un petit iPhone.
+ */
+.voyage {
+  --v-bg: #000;
+  --v-label: #fff;
+  --v-label-2: rgba(235, 235, 245, 0.62);
+  --v-label-3: rgba(235, 235, 245, 0.32);
+  --v-accent: #0a84ff;
+  --v-accent-2: #409cff;
+  --v-green: #30d158;
+  --v-orange: #ff9f0a;
+  --v-fill: rgba(120, 120, 128, 0.32);
+  --v-fill-2: rgba(120, 120, 128, 0.2);
+  --v-sep: rgba(84, 84, 88, 0.55);
+  --v-material: rgba(28, 28, 30, 0.68);
+  --v-material-thick: rgba(28, 28, 30, 0.9);
+  --v-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --v-font: var(--font, -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif);
+  --v-rounded: var(--rounded, ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--v-bg);
+  color: var(--v-label);
+  font: 16px/1.4 var(--v-font);
+  letter-spacing: -0.011em;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.voyage *,
+.voyage *::before,
+.voyage *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.voyage #v-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.voyage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.voyage.no-gl #v-stage {
+  background:
+    radial-gradient(90% 60% at 50% 18%, rgba(10, 132, 255, 0.28), transparent 70%),
+    radial-gradient(70% 50% at 80% 90%, rgba(100, 210, 255, 0.12), transparent 70%),
+    #000;
+}
+.voyage button,
+.voyage a {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.voyage button:focus-visible,
+.voyage a:focus-visible {
+  outline: 3px solid rgba(64, 156, 255, 0.7);
+  outline-offset: 2px;
+}
+.voyage .glass {
+  background: var(--v-material);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+.voyage .press {
+  transition: transform 0.2s var(--v-ease), opacity 0.2s;
+}
+.voyage .press:active {
+  transform: scale(0.96);
+  opacity: 0.8;
+}
+.voyage button:disabled {
+  opacity: 0.3;
+  cursor: default;
+  transform: none;
+}
+.voyage [hidden] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- Colonne */
+
+.voyage #v-ui {
+  position: absolute;
+  inset: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+.voyage #v-ui.wait {
+  opacity: 0;
+}
+.voyage #v-ui > * {
+  pointer-events: auto;
+  flex: none;
+}
+.voyage #v-ui > .spacer {
+  pointer-events: none;
+  flex: 1 0 clamp(96px, 22dvh, 260px);
+}
+
+/* ---------------------------------------------------------------- En-tête */
+
+.voyage header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.voyage .head-text {
+  flex: 1;
+}
+.voyage h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voyage .note {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--v-label-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voyage .tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.voyage .icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--v-label);
+}
+.voyage .ring {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+.voyage .ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.voyage .ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--v-rounded);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Le grand numéro de phase */
+
+.voyage #v-num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 25%;
+  transform: translateY(-50%);
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--v-rounded);
+  font-size: clamp(110px, 21dvh, 200px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.12) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.voyage .fx {
+  transition:
+    opacity 0.4s var(--v-ease),
+    transform 0.55s var(--v-ease),
+    filter 0.4s ease;
+}
+.voyage #v-num.out {
+  opacity: 0;
+  transform: translateY(-50%) scale(1.25);
+  filter: blur(10px);
+}
+.voyage #v-num.pre {
+  opacity: 0;
+  transform: translateY(-50%) scale(0.8);
+  filter: blur(10px);
+  transition: none;
+}
+
+/* ---------------------------------------------------------------- Panneau de la phase */
+
+.voyage #v-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 16px;
+  border-radius: 26px;
+  background: var(--v-material);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.voyage #v-content::-webkit-scrollbar {
+  display: none;
+}
+.voyage #v-content.out {
+  opacity: 0;
+  transform: translateY(-12px) scale(0.98);
+}
+.voyage #v-content.pre {
+  opacity: 0;
+  transform: translateY(20px) scale(0.98);
+  transition: none;
+}
+.voyage #v-num.hide,
+.voyage #v-content.hide {
+  opacity: 0;
+  pointer-events: none;
+}
+.voyage .mhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.voyage h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+}
+.voyage .tag {
+  flex: none;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v-label-2);
+  background: var(--v-fill-2);
+}
+.voyage .tag.now {
+  color: var(--v-accent-2);
+  background: rgba(10, 132, 255, 0.2);
+}
+.voyage .tag.done {
+  color: var(--v-green);
+  background: rgba(48, 209, 88, 0.18);
+}
+.voyage .tag.late {
+  color: var(--v-orange);
+  background: rgba(255, 159, 10, 0.18);
+}
+.voyage .obj {
+  margin: -4px 0 0;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.voyage .prog-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  font-size: 14px;
+  color: var(--v-label-2);
+}
+.voyage .prog-top b {
+  font-family: var(--v-rounded);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--v-label);
+  font-variant-numeric: tabular-nums;
+}
+.voyage .track {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--v-fill);
+  overflow: hidden;
+}
+.voyage .track > div {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #64d2ff, var(--v-accent));
+  transition: width 0.8s var(--v-ease);
+}
+.voyage .grp h3 {
+  margin: 4px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v-label-2);
+}
+.voyage .grp ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.voyage .grp li + li {
+  border-top: 0.5px solid var(--v-sep);
+}
+
+/* Objectifs : cercles comme dans Rappels */
+.voyage .goal {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+}
+.voyage .goal .mark {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--v-label-3);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.voyage .goal.st-en_cours .mark {
+  border-color: var(--v-accent);
+}
+.voyage .goal .half {
+  position: absolute;
+  inset: 0 0 0 50%;
+  background: var(--v-accent);
+}
+.voyage .goal.st-valide .mark {
+  border-color: var(--v-green);
+  background: var(--v-green);
+}
+.voyage .gt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.voyage .goal .title {
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.voyage .goal.st-valide .title {
+  color: var(--v-label-2);
+}
+.voyage .goal .state {
+  font-size: 13px;
+  color: var(--v-label-2);
+}
+.voyage .goal .d {
+  flex: none;
+  font-size: 13px;
+  color: var(--v-label-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+/* Compétences de la phase */
+.voyage .srow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 7px;
+  padding: 10px 0;
+}
+.voyage .srow i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.voyage .srow .sn {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voyage .srow .sp {
+  font-family: var(--v-rounded);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v-label-2);
+  font-variant-numeric: tabular-nums;
+}
+.voyage .srow .track {
+  grid-column: 2 / -1;
+  height: 4px;
+}
+.voyage .srow .track > div {
+  transition: none;
+}
+.voyage .empty,
+.voyage .none {
+  margin: 0;
+  padding: 12px 4px;
+  font-size: 16px;
+  color: var(--v-label-2);
+}
+
+/* ---------------------------------------------------------------- Navigation entre les phases */
+
+.voyage nav {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.voyage nav .icon {
+  width: 44px;
+  height: 44px;
+}
+.voyage #v-ticks {
+  flex: 1;
+  height: 44px;
+  border-radius: 999px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 8px;
+}
+.voyage #v-ticks button {
+  flex: 0 1 30px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.voyage #v-ticks span {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--v-label-3);
+  transition:
+    width 0.35s var(--v-ease),
+    background-color 0.35s;
+}
+.voyage #v-ticks .past span {
+  background: rgba(64, 156, 255, 0.55);
+}
+.voyage #v-ticks [aria-current="true"] span {
+  width: 22px;
+  background: var(--v-label);
+}
+
+.voyage #v-weekBtn {
+  margin-top: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px 0 12px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.voyage .week-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(180deg, #409cff, #0a6cff);
+}
+.voyage #v-weekBtn strong {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voyage #v-weekBtn small {
+  flex: none;
+  font-size: 15px;
+  color: var(--v-label-2);
+  font-variant-numeric: tabular-nums;
+}
+.voyage #v-weekBtn .up {
+  flex: none;
+  color: var(--v-label-3);
+}
+
+/* ---------------------------------------------------------------- Feuilles */
+
+.voyage .sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 520px;
+  max-height: min(78dvh, 720px);
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--v-material-thick);
+  -webkit-backdrop-filter: saturate(180%) blur(40px);
+  backdrop-filter: saturate(180%) blur(40px);
+  border-top: 0.5px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -12px 50px rgba(0, 0, 0, 0.5);
+  transform: translateY(105%);
+  transition:
+    transform 0.5s var(--v-ease),
+    visibility 0s linear 0.5s;
+  visibility: hidden;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.voyage .sheet.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.5s var(--v-ease);
+}
+.voyage .shead {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -8px -16px 4px;
+  padding: 20px 16px 10px;
+  background: inherit;
+}
+.voyage .grabber {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  border-radius: 99px;
+  background: var(--v-label-3);
+}
+.voyage .shead h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.voyage .close {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--v-label-2);
+  background: var(--v-fill);
+}
+
+/* Cette semaine : des cercles qui se remplissent, comme dans Rappels */
+.voyage #v-acts {
+  display: flex;
+  flex-direction: column;
+}
+.voyage .act {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  border-bottom: 0.5px solid var(--v-sep);
+  text-align: left;
+}
+.voyage .act:last-child {
+  border-bottom: 0;
+}
+.voyage .box {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--v-label-3);
+  display: grid;
+  place-items: center;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s,
+    transform 0.25s var(--v-ease);
+}
+.voyage .box svg {
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.2s,
+    transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.voyage .act[aria-pressed="true"] .box {
+  background: var(--v-accent);
+  border-color: var(--v-accent);
+}
+.voyage .act[aria-pressed="true"] .box svg {
+  opacity: 1;
+  transform: none;
+}
+.voyage .act .t {
+  flex: 1;
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  transition: color 0.25s;
+}
+.voyage .act[aria-pressed="true"] .t {
+  color: var(--v-label-2);
+}
+
+/* Toutes les phases */
+.voyage #v-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 4px 0 6px;
+}
+.voyage #v-grid button {
+  min-height: 112px;
+  padding: 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--v-fill-2);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  text-align: left;
+  box-shadow: inset 0 0 0 0 var(--v-accent);
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s var(--v-ease);
+}
+.voyage #v-grid button[aria-current="true"] {
+  box-shadow: inset 0 0 0 2px var(--v-accent);
+}
+.voyage .pc-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.voyage .pc-top b {
+  font-size: 17px;
+  font-weight: 700;
+}
+.voyage .pc-pct {
+  font-family: var(--v-rounded);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v-label-2);
+  font-variant-numeric: tabular-nums;
+}
+.voyage #v-grid .now .pc-pct {
+  color: var(--v-accent-2);
+}
+.voyage #v-grid .done .pc-pct {
+  color: var(--v-green);
+}
+.voyage #v-grid small {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--v-label-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.voyage #v-grid .track {
+  height: 4px;
+}
+.voyage #v-grid .done .track > div {
+  background: var(--v-green);
+}
+
+/* ---------------------------------------------------------------- Ouverture */
+
+.voyage #v-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+  animation: v-intro 3s var(--v-ease) forwards;
+}
+.voyage #v-intro strong {
+  font-family: var(--v-rounded);
+  font-size: clamp(80px, 26vw, 168px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: transparent;
+  background: linear-gradient(180deg, #fff 10%, #64d2ff 60%, #0a84ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.voyage #v-intro span {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--v-label-2);
+}
+@keyframes v-intro {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(8px);
+  }
+  20% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+    filter: blur(8px);
+    visibility: hidden;
+  }
+}
+
+/* ---------------------------------------------------------------- Petits écrans */
+
+@media (width <= 360px) {
+  .voyage h1 {
+    font-size: 24px;
+  }
+  .voyage .tools {
+    gap: 6px;
+  }
+  .voyage .icon {
+    width: 36px;
+    height: 36px;
+  }
+  .voyage .ring,
+  .voyage .ring svg {
+    width: 44px;
+    height: 44px;
+  }
+  .voyage #v-content {
+    padding: 16px 14px 14px;
+  }
+}
+@media (height <= 640px) {
+  .voyage #v-ui > .spacer {
+    flex-basis: 64px;
+  }
+  .voyage #v-num {
+    top: 22%;
+    font-size: clamp(80px, 16dvh, 130px);
+  }
+}
+
+/* ---------------------------------------------------------------- Ordinateur */
+
+@media (width > 900px) {
+  .voyage #v-ui {
+    max-width: 520px;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+  .voyage #v-num {
+    top: 30%;
+  }
+  .voyage .sheet {
+    bottom: 24px;
+    border-radius: 28px;
+    padding-bottom: 16px;
+    border: 0.5px solid rgba(255, 255, 255, 0.1);
+  }
+  .voyage .sheet:not(.open) {
+    transform: translateY(calc(100% + 40px));
+  }
+}
+
+/* ---------------------------------------------------------------- Accessibilité */
+
+@media (prefers-reduced-motion: reduce) {
+  .voyage .fx,
+  .voyage .sheet,
+  .voyage #v-ticks span,
+  .voyage .box,
+  .voyage .box svg,
+  .voyage .track > div,
+  .voyage #v-ui {
+    transition: none;
+  }
+  .voyage #v-intro {
+    display: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .voyage .glass,
+  .voyage #v-content,
+  .voyage .sheet {
+    background: #1c1c1e;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

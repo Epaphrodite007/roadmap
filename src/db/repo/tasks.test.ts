@@ -20,7 +20,7 @@ describe('tasks repo', () => {
   it('updateTask change updatedAt seulement', async () => {
     const db = fresh()
     const t = await createTask({ title: 'x' }, db)
-    const u = await updateTask(t.id, { title: 'y' }, db)
+    const u = await updateTask(t.id, { title: 'y' }, {}, db)
     expect(u.title).toBe('y')
     expect(u.createdAt).toBe(t.createdAt)
     expect(u.updatedAt >= t.updatedAt).toBe(true)

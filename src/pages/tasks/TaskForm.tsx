@@ -3,6 +3,7 @@ import { db, type RoadmapDB } from '@/db/db'
 import { useLive } from '@/db/hooks'
 import { createTask, listSubTasks, saveSubTasks, updateTask, type SubTaskDraft } from '@/db/repo/tasks'
 import { alive } from '@/db/repo/base'
+import { FirmDeadlineError } from '@/domain/tasks'
 import {
   CATEGORY_LABELS, PRIORITY_LABELS, TASK_STATUS_LABELS,
   type Task, type TaskPriority, type TaskStatus, type WorkCategory,
@@ -34,6 +35,8 @@ export default function TaskForm({ initial, onSaved, onCancel, database = db }: 
   const [subs, setSubs] = useState<SubTaskDraft[]>([])
   const [newSub, setNewSub] = useState('')
   const [error, setError] = useState('')
+  const [confirmFirm, setConfirmFirm] = useState(false)
+  const firmChange = !!initial?.isFirmDeadline && ((dueDate || null) !== initial.dueDate || !firm)
 
   const links = useLive(async () => {
     const [goals, skills, modules, projects] = await Promise.all([
@@ -87,16 +90,26 @@ export default function TaskForm({ initial, onSaved, onCancel, database = db }: 
       moduleId: moduleId || null,
       projectId: projectId || null,
     }
-    const saved = initial
+    let saved: Task
+    try {
+      saved = initial
       ? await updateTask(
           initial.id,
           { ...fields, completedAt: status === 'TERMINEE' ? (initial.completedAt ?? new Date().toISOString()) : null },
+          { confirmFirm },
           database,
         )
       : await createTask(
           { ...fields, completedAt: status === 'TERMINEE' ? new Date().toISOString() : null, origin: 'utilisateur' },
           database,
         )
+    } catch (err) {
+      if (err instanceof FirmDeadlineError) {
+        setError('Cette tâche a une échéance ferme : coche « Je confirme déplacer une échéance ferme » pour la modifier.')
+        return
+      }
+      throw err
+    }
     await saveSubTasks(saved.id, subs, database)
     onSaved(saved)
   }
@@ -145,6 +158,12 @@ export default function TaskForm({ initial, onSaved, onCancel, database = db }: 
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
         <input type="checkbox" checked={firm} onChange={(e) => setFirm(e.target.checked)} /> Échéance ferme
       </label>
+      {firmChange ? (
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+          <input type="checkbox" checked={confirmFirm} onChange={(e) => setConfirmFirm(e.target.checked)} />
+          Je confirme déplacer une échéance ferme
+        </label>
+      ) : null}
       <div className="task-form-row">
         <Field label="Objectif">
           <select className="nova-input" value={goalId} onChange={(e) => setGoalId(e.target.value)}>

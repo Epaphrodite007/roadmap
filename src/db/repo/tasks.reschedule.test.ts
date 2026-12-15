@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDb } from '@/db/db'
 import {
-  acceptProposals, createTask, getWeekPlan, listReschedules, listTasks, rescheduleTask, setWeekLoad,
+  acceptProposals, createTask, getWeekPlan, listReschedules, listTasks, rescheduleTask, setWeekLoad,  updateTask,
 } from '@/db/repo/tasks'
 import { FirmDeadlineError } from '@/domain/tasks'
 import { newId } from '@/domain/ids'
@@ -67,5 +67,41 @@ describe('plan de semaine', () => {
     await setWeekLoad('2026-12-14', 'FORTE', database)
     expect((await getWeekPlan('2026-12-14', database)).load).toBe('FORTE')
     expect(await database.weekPlans.count()).toBe(1)
+  })
+})
+
+describe('updateTask et échéance ferme', () => {
+  it('rejette un changement de date non confirmé, sans écriture', async () => {
+    const database = fresh()
+    const t = await createTask({ title: 'F', dueDate: '2026-12-16', isFirmDeadline: true }, database)
+    await expect(updateTask(t.id, { dueDate: '2026-12-20' }, {}, database)).rejects.toBeInstanceOf(FirmDeadlineError)
+    expect((await database.tasks.get(t.id))!.dueDate).toBe('2026-12-16')
+    expect(await database.taskReschedules.count()).toBe(0)
+  })
+
+  it('rejette le retrait du drapeau ferme non confirmé', async () => {
+    const database = fresh()
+    const t = await createTask({ title: 'F', dueDate: '2026-12-16', isFirmDeadline: true }, database)
+    await expect(updateTask(t.id, { isFirmDeadline: false, dueDate: '2026-12-20' }, {}, database)).rejects.toBeInstanceOf(FirmDeadlineError)
+    await expect(updateTask(t.id, { isFirmDeadline: false }, {}, database)).rejects.toBeInstanceOf(FirmDeadlineError)
+    expect((await database.tasks.get(t.id))!.isFirmDeadline).toBe(true)
+    expect(await database.taskReschedules.count()).toBe(0)
+  })
+
+  it('avec confirmation : écrit et ajoute une ligne d’historique', async () => {
+    const database = fresh()
+    const t = await createTask({ title: 'F', dueDate: '2026-12-16', isFirmDeadline: true }, database)
+    await updateTask(t.id, { dueDate: '2026-12-20' }, { confirmFirm: true }, database)
+    expect((await database.tasks.get(t.id))!.dueDate).toBe('2026-12-20')
+    expect(await listReschedules(t.id, database)).toHaveLength(1)
+  })
+
+  it('tâche non ferme : changement de date libre mais historisé', async () => {
+    const database = fresh()
+    const t = await createTask({ title: 'N', dueDate: '2026-12-16' }, database)
+    await updateTask(t.id, { dueDate: '2026-12-17' }, {}, database)
+    expect(await listReschedules(t.id, database)).toHaveLength(1)
+    await updateTask(t.id, { title: 'M' }, {}, database)
+    expect(await listReschedules(t.id, database)).toHaveLength(1)
   })
 })

@@ -3,9 +3,9 @@ import { alive, put, patch, softDelete, stamp } from '@/db/repo/base'
 import { realSkillProgress } from '@/db/repo/dashboard'
 import { DEFAULT_SETTINGS } from '@/domain/defaults'
 import { newId } from '@/domain/ids'
-import { buildReschedule } from '@/domain/tasks'
+import { buildReschedule, FirmDeadlineError } from '@/domain/tasks'
 import { proposeWeek, type Proposal } from '@/domain/weekGenerator'
-import type { EpitechLoad, Origin, SubTask, Task, TaskReschedule, TaskStatus, WeekPlan } from '@/domain/types'
+import type { Base, EpitechLoad, Origin, SubTask, Task, TaskReschedule, TaskStatus, WeekPlan } from '@/domain/types'
 
 /* Convention des dépôts : le dernier paramètre, optionnel, est `database: RoadmapDB = db`. */
 
@@ -39,12 +39,33 @@ export async function createTask(input: TaskInput, database: RoadmapDB = db): Pr
   return put(database.tasks, task)
 }
 
+/**
+ * Met à jour une tâche. Une échéance ferme ne change pas (date modifiée ou drapeau retiré) sans
+ * `confirmFirm` : l'erreur est levée avant toute écriture. Un changement de date est historisé.
+ */
 export function updateTask(
   id: string,
   changes: Partial<Omit<Task, 'id' | 'createdAt'>>,
+  options: { confirmFirm?: boolean } = {},
   database: RoadmapDB = db,
 ): Promise<Task> {
-  return patch(database.tasks, id, changes)
+  return database.transaction('rw', database.tasks, database.taskReschedules, async () => {
+    const task = await database.tasks.get(id)
+    if (!task) throw new Error(`Enregistrement introuvable : ${id}`)
+    const now = new Date().toISOString()
+    const dateChanged = changes.dueDate !== undefined && changes.dueDate !== task.dueDate
+    if (task.isFirmDeadline && options.confirmFirm !== true && (dateChanged || changes.isFirmDeadline === false)) {
+      throw new FirmDeadlineError()
+    }
+    let history: Omit<TaskReschedule, keyof Base> | null = null
+    if (dateChanged && changes.dueDate) {
+      history = buildReschedule(task, changes.dueDate, '', now, { confirmFirm: options.confirmFirm }).history
+    }
+    const next = { ...task, ...changes, id: task.id, createdAt: task.createdAt, updatedAt: now }
+    await database.tasks.put(next)
+    if (history) await database.taskReschedules.put(stamp(history, 'utilisateur', now) as TaskReschedule)
+    return next
+  })
 }
 
 export function deleteTask(id: string, database: RoadmapDB = db): Promise<void> {

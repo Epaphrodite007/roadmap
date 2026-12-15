@@ -120,7 +120,7 @@ export const FIRST_WEEK_OBJECTIVES: SeedWeeklyObjective[] = [
   { key: 'objective:w0:0', week: 0, label: 'Connaître mon niveau réel dans 5 compétences.' },
   { key: 'objective:w0:1', week: 0, label: 'Avoir un environnement Git et SSH prêt.' },
   { key: 'objective:w0:2', week: 0, label: 'Terminer le module C A1.', skill: 'A' },
-  { key: 'objective:w1:0', week: 1, label: 'Avancer en C A2 et en Python B1.' },
+  { key: 'objective:w1:0', week: 1, label: 'Avancer en C A2 et en Python B1.', skill: 'A' },
   { key: 'objective:w1:1', week: 1, label: 'Commencer les réseaux.', skill: 'G' },
   { key: 'objective:w1:2', week: 1, label: 'Inventorier mes projets.' },
 ]

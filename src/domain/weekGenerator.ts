@@ -80,10 +80,17 @@ export function proposeWeek(input: WeekInput): Proposal[] {
   const inWeek = (day: string | null) => day !== null && day >= weekStart && day <= weekEnd
   const cap = input.caps[input.load]
   const live = input.existingTasks.filter((t) => t.deletedAt == null && t.status !== 'TERMINEE')
+  // Tâches vivantes déjà rattachées à la semaine (par `weekStart` ou par échéance), comptées une seule fois.
+  const weekTasks = live.filter((t) => t.weekStart === weekStart || inWeek(t.dueDate))
+  // Une tâche « exercice » liée à un module mais sans exercice précis couvre les exercices de ce module pour la semaine.
+  const coveredModules = new Set(
+    weekTasks.filter((t) => t.kind === 'exercice' && t.moduleId != null && t.exerciseId == null).map((t) => t.moduleId!),
+  )
 
   type Raw = Omit<Proposal, 'dueDate'> & { latest?: string }
   const raw: Raw[] = []
-  let total = 0
+  // La charge déclarée inclut le travail déjà prévu cette semaine.
+  let total = weekTasks.reduce((n, t) => n + (t.estimatedMinutes ?? 0), 0)
   let stopped = false
   const push = (p: Raw) => {
     if (stopped) return
@@ -146,6 +153,7 @@ export function proposeWeek(input: WeekInput): Proposal[] {
       .filter((m) => m.phaseNumbers.includes(phase.number) && !m.completedAt && available.has(m.skillId) && skillById.has(m.skillId))
       .sort((a, b) => rank.get(a.skillId)! - rank.get(b.skillId)! || a.sortOrder - b.sortOrder)
     for (const m of phaseMods) {
+      if (coveredModules.has(m.id)) continue
       const exs = input.exercises.filter((e) => e.moduleId === m.id && e.deletedAt == null)
       if (exs.length === 0) continue
       const minutes = Math.max(MIN_EXERCISE_MINUTES, roundTo15(m.estimatedMinutes / exs.length))

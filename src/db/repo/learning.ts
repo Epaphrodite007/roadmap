@@ -1,6 +1,6 @@
 import type { Table } from 'dexie'
 import { db, type RoadmapDB } from '@/db/db'
-import { alive, patch, put, softDelete, stamp } from '@/db/repo/base'
+import { alive, defined, patch, put, softDelete, stamp, type PatchChanges } from '@/db/repo/base'
 import { canConfirmMastery } from '@/domain/progress'
 import type {
   Base, Criterion, Exercise, ItemState, LearningModule, Lesson, MasteryLevel, Origin, Skill, SkillDependency,
@@ -9,11 +9,6 @@ import type {
 /* Convention des dépôts : le dernier paramètre, optionnel, est `database: RoadmapDB = db`. */
 
 const bySort = <T extends { sortOrder: number }>(rows: T[]) => rows.sort((a, b) => a.sortOrder - b.sortOrder)
-
-/** Retire les clés explicitement `undefined` pour ne jamais écraser une valeur existante. */
-function defined<T extends object>(obj: T): T {
-  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T
-}
 
 type Fields<T> = Omit<T, keyof Base>
 type Input<T, Required extends keyof T> = Pick<T, Required> & Partial<Fields<T>> & { origin?: Origin }
@@ -156,7 +151,7 @@ async function create<T extends Base>(table: Table<T, string>, data: object, ori
 }
 
 function update<T extends Base>(table: Table<T, string>, id: string, changes: Changes<T>): Promise<T> {
-  return patch(table, id, defined(changes) as Partial<Omit<T, 'id' | 'createdAt'>>)
+  return patch(table, id, defined(changes) as PatchChanges<T>)
 }
 
 export function createSkill(

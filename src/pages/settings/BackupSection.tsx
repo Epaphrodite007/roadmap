@@ -37,6 +37,7 @@ export default function BackupSection({ database, settings, onDataReplaced }: Pr
   const [message, setMessage] = useState<string | null>(null)
   const [wipeStep, setWipeStep] = useState<0 | 1 | 2>(0)
   const [typed, setTyped] = useState('')
+  const [wipeError, setWipeError] = useState<string | null>(null)
 
   /** Exporte l'état actuel et le télécharge. */
   const exportNow = async () => {
@@ -97,11 +98,13 @@ export default function BackupSection({ database, settings, onDataReplaced }: Pr
   const closeWipe = () => {
     setWipeStep(0)
     setTyped('')
+    setWipeError(null)
   }
 
   const onWipe = async () => {
     if (typed !== CONFIRM_WORD) return
     setBusy(true)
+    setWipeError(null)
     try {
       const exportedAt = await exportNow()
       await resetAll(database)
@@ -109,6 +112,8 @@ export default function BackupSection({ database, settings, onDataReplaced }: Pr
       closeWipe()
       setMessage('Toutes les données ont été supprimées, puis le parcours a été rechargé.')
       onDataReplaced()
+    } catch (err) {
+      setWipeError(`Suppression impossible : ${err instanceof Error ? err.message : 'erreur inconnue'}.`)
     } finally {
       setBusy(false)
     }
@@ -168,6 +173,7 @@ export default function BackupSection({ database, settings, onDataReplaced }: Pr
                 autoComplete="off"
               />
             </div>
+            {wipeError ? <p role="alert" className="settings-error">{wipeError}</p> : null}
             <div className="dash-quick">
               <Button onClick={onWipe} disabled={busy || typed !== CONFIRM_WORD}>Supprimer définitivement</Button>
               <Button variant="secondary" onClick={closeWipe} disabled={busy}>Annuler</Button>

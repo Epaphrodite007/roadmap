@@ -93,6 +93,7 @@ export default function TasksPage({ database = db, today = todayLocal() }: Props
             database={database}
             onSaved={() => setEditing(null)}
             onCancel={() => setEditing(null)}
+            onDeleted={() => setEditing(null)}
           />
         ) : null}
       </Modal>

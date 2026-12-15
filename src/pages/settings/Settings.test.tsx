@@ -12,8 +12,10 @@ import SettingsPage from './SettingsPage'
 import ANDROID from '@/backup/fixtures/android-backup.json?raw'
 
 const downloads = vi.hoisted(() => [] as BackupFile[])
+const failDownload = vi.hoisted(() => ({ on: false }))
 vi.mock('@/backup/download', () => ({
   downloadBackup: vi.fn((file: BackupFile) => {
+    if (failDownload.on) throw new Error('téléchargement bloqué')
     downloads.push(file)
   }),
 }))
@@ -35,6 +37,7 @@ const jsonFile = (text: string, name = 'sauvegarde.json') => new File([text], na
 
 beforeEach(() => {
   downloads.length = 0
+  failDownload.on = false
 })
 
 describe('Paramètres — sauvegarde', () => {
@@ -119,6 +122,19 @@ describe('Paramètres — sauvegarde', () => {
     expect(downloads).toHaveLength(1)
     expect((await database.tasks.toArray()).some((t) => t.title === 'Tâche à effacer')).toBe(false)
     expect(await database.skills.count()).toBe(10)
+  })
+
+  it('« Tout supprimer » affiche une erreur en français si l\'opération échoue, sans rien effacer', async () => {
+    const database = await setup()
+    await createTask({ title: 'Tâche à garder' }, database)
+    failDownload.on = true
+    await userEvent.click(screen.getByRole('button', { name: 'Tout supprimer' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tout supprimer' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continuer' }))
+    await userEvent.type(within(dialog).getByLabelText(/Tape SUPPRIMER/), 'SUPPRIMER')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer définitivement' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Suppression impossible : téléchargement bloqué.')
+    expect((await database.tasks.toArray()).some((t) => t.title === 'Tâche à garder')).toBe(true)
   })
 })
 

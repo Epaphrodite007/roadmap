@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createDb } from '@/db/db'
-import { alive, patch, put, softDelete, stamp } from '@/db/repo/base'
+import { alive, defined, patch, put, softDelete, stamp } from '@/db/repo/base'
 import { newId } from '@/domain/ids'
 
 describe('base', () => {
@@ -25,6 +25,22 @@ describe('base', () => {
     expect(r.createdAt).toBe('2026-01-01T00:00:00.000Z')
     expect(r.updatedAt).toBe('2026-01-02T00:00:00.000Z')
     expect((r as unknown as { title: string }).title).toBe('b')
+  })
+
+  it('patch ne modifie jamais id, createdAt ni origin', async () => {
+    const db = createDb('test-' + newId())
+    const t = stamp({ title: 'a' }, 'fourni', '2026-01-01T00:00:00.000Z')
+    await put(db.skillJournal as never, t as never)
+    const sneaky = { title: 'b', origin: 'utilisateur', id: 'autre', createdAt: 'x' }
+    const r = await patch(db.skillJournal as never, t.id, sneaky as never, '2026-01-02T00:00:00.000Z')
+    expect(r.origin).toBe('fourni')
+    expect(r.id).toBe(t.id)
+    expect(r.createdAt).toBe('2026-01-01T00:00:00.000Z')
+    expect((await db.skillJournal.get(t.id))?.origin).toBe('fourni')
+  })
+
+  it('defined retire les clés undefined et garde null', () => {
+    expect(defined({ a: 1, b: undefined, c: null })).toEqual({ a: 1, c: null })
   })
 
   it('softDelete renseigne deletedAt', async () => {

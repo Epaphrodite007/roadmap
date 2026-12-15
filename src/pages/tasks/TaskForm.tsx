@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { db, type RoadmapDB } from '@/db/db'
 import { useLive } from '@/db/hooks'
-import { createTask, listSubTasks, saveSubTasks, updateTask, type SubTaskDraft } from '@/db/repo/tasks'
+import { createTask, deleteTask, listSubTasks, saveSubTasks, updateTask, type SubTaskDraft } from '@/db/repo/tasks'
 import { alive } from '@/db/repo/base'
 import { FirmDeadlineError } from '@/domain/tasks'
 import {
@@ -10,15 +10,25 @@ import {
 } from '@/domain/types'
 import Button from '@/ui/Button'
 import Field from '@/ui/Field'
+import Modal from '@/ui/Modal'
 
-type Props = { initial?: Task; onSaved: (task: Task) => void; onCancel?: () => void; database?: RoadmapDB }
+type Props = {
+  initial?: Task
+  onSaved: (task: Task) => void
+  onCancel?: () => void
+  /** Appelé après la suppression (logique) de la tâche modifiée. */
+  onDeleted?: () => void
+  database?: RoadmapDB
+}
+
+const errorText = (err: unknown) => (err instanceof Error && err.message ? err.message : 'erreur inconnue')
 
 const opt = (entries: [string, string][]) =>
   entries.map(([v, l]) => (
     <option key={v} value={v}>{l}</option>
   ))
 
-export default function TaskForm({ initial, onSaved, onCancel, database = db }: Props) {
+export default function TaskForm({ initial, onSaved, onCancel, onDeleted, database = db }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [category, setCategory] = useState<WorkCategory>(initial?.category ?? 'APPRENTISSAGE')
@@ -36,6 +46,8 @@ export default function TaskForm({ initial, onSaved, onCancel, database = db }: 
   const [newSub, setNewSub] = useState('')
   const [error, setError] = useState('')
   const [confirmFirm, setConfirmFirm] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const firmChange = !!initial?.isFirmDeadline && ((dueDate || null) !== initial.dueDate || !firm)
 
   const links = useLive(async () => {
@@ -92,6 +104,7 @@ export default function TaskForm({ initial, onSaved, onCancel, database = db }: 
     }
     let saved: Task
     try {
+      setError('')
       saved = initial
       ? await updateTask(
           initial.id,
@@ -108,10 +121,29 @@ export default function TaskForm({ initial, onSaved, onCancel, database = db }: 
         setError('Cette tâche a une échéance ferme : coche « Je confirme déplacer une échéance ferme » pour la modifier.')
         return
       }
-      throw err
+      setError(`Enregistrement impossible : ${errorText(err)}.`)
+      return
     }
-    await saveSubTasks(saved.id, subs, database)
+    try {
+      await saveSubTasks(saved.id, subs, database)
+    } catch (err) {
+      setError(`La tâche est enregistrée, mais pas ses sous-tâches : ${errorText(err)}.`)
+      return
+    }
     onSaved(saved)
+  }
+
+  async function remove() {
+    if (!initial) return
+    setDeleteError('')
+    try {
+      await deleteTask(initial.id, database)
+    } catch (err) {
+      setDeleteError(`Suppression impossible : ${errorText(err)}.`)
+      return
+    }
+    setConfirmDelete(false)
+    onDeleted?.()
   }
 
   const modulesOfSkill = (links?.modules ?? []).filter((m) => !skillId || m.skillId === skillId)
@@ -244,9 +276,42 @@ export default function TaskForm({ initial, onSaved, onCancel, database = db }: 
       </fieldset>
 
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        {initial ? (
+          <Button variant="secondary" className="settings-danger" style={{ marginRight: 'auto' }} onClick={() => setConfirmDelete(true)}>
+            Supprimer
+          </Button>
+        ) : null}
         {onCancel ? <Button variant="secondary" onClick={onCancel}>Annuler</Button> : null}
         <Button type="submit">Enregistrer</Button>
       </div>
+
+      {initial ? (
+        <Modal
+          open={confirmDelete}
+          onClose={() => {
+            setConfirmDelete(false)
+            setDeleteError('')
+          }}
+          title="Supprimer la tâche"
+        >
+          <div className="settings-stack">
+            <p>Supprimer « {initial.title} » ? Elle disparaîtra de tes listes.</p>
+            {deleteError ? <p role="alert" className="is-alert">{deleteError}</p> : null}
+            <div className="dash-quick">
+              <Button className="settings-danger" onClick={() => void remove()}>Supprimer la tâche</Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirmDelete(false)
+                  setDeleteError('')
+                }}
+              >
+                Annuler
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </form>
   )
 }

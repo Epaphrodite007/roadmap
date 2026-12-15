@@ -3,14 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { createDb, type RoadmapDB } from '@/db/db'
-import { createTask } from '@/db/repo/tasks'
+import { createTask, deleteTask, setWeekLoad } from '@/db/repo/tasks'
 import { newId } from '@/domain/ids'
 import { seedIfEmpty } from '@/seed/seed'
 import TasksPage from './TasksPage'
 
-async function setup() {
+async function setup(before?: (database: RoadmapDB) => Promise<unknown>) {
   const database: RoadmapDB = createDb('test-' + newId())
   await seedIfEmpty(database, new Date(2026, 11, 15))
+  await before?.(database)
   await createTask({ title: 'Rendu projet Epitech', category: 'EPITECH', dueDate: '2026-12-16' }, database)
   render(
     <MemoryRouter>
@@ -50,14 +51,15 @@ describe('TasksPage', () => {
   })
 
   it('« Ajouter la sélection » ne crée que les propositions cochées', async () => {
-    const database = await setup()
+    // La semaine préchargée remplit déjà la charge NORMALE : on déclare une charge Epitech faible.
+    const database = await setup((d) => setWeekLoad('2026-12-14', 'FAIBLE', d))
     await screen.findByText('Rendu projet Epitech')
     const proposed = async () => (await database.tasks.toArray()).filter((t) => t.origin === 'propose').length
     const before = await proposed()
     await userEvent.click(screen.getByRole('button', { name: 'Proposer ma semaine' }))
     const dialog = await screen.findByRole('dialog', { name: 'Proposition de la semaine' })
     const boxes = await within(dialog).findAllByRole('checkbox')
-    expect(boxes.length).toBeGreaterThan(2)
+    expect(boxes.length).toBeGreaterThanOrEqual(2)
     expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true)
     await userEvent.click(boxes[0])
     await userEvent.click(within(dialog).getByRole('button', { name: 'Ajouter la sélection' }))
@@ -99,5 +101,39 @@ describe('TasksPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     await waitFor(async () => expect((await database.tasks.get(firm.id))!.dueDate).toBe('2026-12-22'))
     expect(await database.taskReschedules.where('id').notEqual('').filter((r) => r.taskId === firm.id).count()).toBe(1)
+  })
+
+  it('« Supprimer » demande confirmation puis supprime logiquement la tâche', async () => {
+    const database = await setup()
+    const t = await createTask({ title: 'À jeter', dueDate: '2026-12-16' }, database)
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier : À jeter' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier la tâche' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Supprimer la tâche' })
+    expect(confirm).toHaveTextContent('À jeter')
+    // Annuler ne supprime rien.
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Annuler' }))
+    expect(screen.queryByRole('dialog', { name: 'Supprimer la tâche' })).toBeNull()
+    expect((await database.tasks.get(t.id))!.deletedAt).toBeNull()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+    const again = await screen.findByRole('dialog', { name: 'Supprimer la tâche' })
+    await userEvent.click(within(again).getByRole('button', { name: 'Supprimer la tâche' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const row = await database.tasks.get(t.id)
+    expect(row).toBeDefined()
+    expect(row!.deletedAt).not.toBeNull()
+    await waitFor(() => expect(screen.queryByText('À jeter')).toBeNull())
+  })
+
+  it('une erreur d’enregistrement s’affiche en français et le formulaire reste ouvert', async () => {
+    const database = await setup()
+    const t = await createTask({ title: 'Fantôme', dueDate: '2026-12-16' }, database)
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier : Fantôme' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier la tâche' })
+    await deleteTask(t.id, database)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Enregistrement impossible')
+    expect(screen.getByRole('dialog', { name: 'Modifier la tâche' })).toBeInTheDocument()
   })
 })

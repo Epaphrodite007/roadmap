@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { db } from '@/db/db'
 import { seedIfEmpty } from '@/seed/seed'
@@ -8,27 +8,47 @@ import RoadmapPage from '@/pages/roadmap/RoadmapPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
 import SkillDetail from '@/pages/roadmap/SkillDetail'
 import TasksPage from '@/pages/tasks/TasksPage'
+import Button from '@/ui/Button'
 
-/** Précharge le parcours à la première ouverture, puis affiche l'app. */
-function useSeed(): boolean {
-  const [ready, setReady] = useState(false)
+type SeedState = 'chargement' | 'pret' | 'erreur'
+
+/** Précharge le parcours à la première ouverture, puis affiche l'app ; `retry` relance après un échec. */
+function useSeed(): { state: SeedState; retry: () => void } {
+  const [state, setState] = useState<SeedState>('chargement')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    seedIfEmpty(db)
-      .catch((err: unknown) => console.error('Préchargement impossible', err))
-      .finally(() => {
-        if (active) setReady(true)
-      })
+    seedIfEmpty(db).then(
+      () => {
+        if (active) setState('pret')
+      },
+      (err: unknown) => {
+        console.error('Préchargement impossible', err)
+        if (active) setState('erreur')
+      },
+    )
     return () => {
       active = false
     }
+  }, [attempt])
+  const retry = useCallback(() => {
+    setState('chargement')
+    setAttempt((n) => n + 1)
   }, [])
-  return ready
+  return { state, retry }
 }
 
 export default function App() {
-  const ready = useSeed()
-  if (!ready) {
+  const { state, retry } = useSeed()
+  if (state === 'erreur') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+        <p role="alert" className="nova-kicker">Impossible de préparer ton parcours.</p>
+        <Button onClick={retry}>Réessayer</Button>
+      </div>
+    )
+  }
+  if (state === 'chargement') {
     return (
       <div role="status" className="nova-kicker flex min-h-screen items-center justify-center">
         Préparation de ton parcours…

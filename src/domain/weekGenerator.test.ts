@@ -119,4 +119,25 @@ describe('proposeWeek', () => {
     expect(p.some((x) => x.skillId === 'A')).toBe(false)
     expect(p.some((x) => x.skillId === 'B')).toBe(true)
   })
+  it('compte la charge des tâches déjà prévues dans la semaine (une seule fois chacune)', () => {
+    const t = (p: Partial<Task>) => ({ status: 'A_FAIRE', deletedAt: null, kind: 'libre', exerciseId: null, moduleId: null, ...p }) as Task
+    const existing = [
+      t({ weekStart: WEEK, dueDate: '2026-12-15', estimatedMinutes: 120 }),
+      t({ weekStart: null, dueDate: '2026-12-17', estimatedMinutes: 60 }),
+      t({ weekStart: '2026-12-21', dueDate: '2026-12-22', estimatedMinutes: 500 }),
+      t({ weekStart: WEEK, estimatedMinutes: 500, status: 'TERMINEE' }),
+      t({ weekStart: WEEK, estimatedMinutes: 500, deletedAt: 'x' }),
+    ]
+    const p = proposeWeek({ ...base, load: 'FORTE', existingTasks: existing })
+    expect(p.reduce((n, x) => n + x.minutes, 0)).toBeLessThanOrEqual(240 - 180)
+    expect(proposeWeek({ ...base, load: 'FORTE', existingTasks: [t({ weekStart: WEEK, estimatedMinutes: 240 })] })).toEqual([])
+  })
+  it('une tâche « exercice » du module sans exercice précis couvre ce module pour la semaine', () => {
+    const t = { status: 'A_FAIRE', deletedAt: null, kind: 'exercice', moduleId: 'mA', exerciseId: null, weekStart: WEEK, estimatedMinutes: 0 } as Task
+    const p = proposeWeek({ ...base, existingTasks: [t] })
+    expect(p.some((x) => x.moduleId === 'mA')).toBe(false)
+    expect(p.some((x) => x.moduleId === 'mB')).toBe(true)
+    const otherWeek = proposeWeek({ ...base, existingTasks: [{ ...t, weekStart: '2026-12-21' }] })
+    expect(otherWeek.some((x) => x.moduleId === 'mA')).toBe(true)
+  })
 })

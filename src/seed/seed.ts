@@ -39,6 +39,13 @@ export type SeedData = {
   interviews: Interview[]
 }
 
+/**
+ * Horodatage (`createdAt` / `updatedAt`) de tous les enregistrements préchargés. Fixe et le plus ancien
+ * possible : en synchronisation « dernière écriture gagnante », le préchargement d'un nouvel appareil
+ * ne doit jamais écraser une vraie modification faite ailleurs.
+ */
+export const SEED_EPOCH = '1970-01-01T00:00:00.000Z'
+
 const skillKey = (code: string) => seedId(`skill:${code}`)
 const moduleKey = (code: string) => seedId(`module:${code}`)
 const projectKey = (key: string) => seedId(`project:${key}`)
@@ -46,10 +53,11 @@ const projectKey = (key: string) => seedId(`project:${key}`)
 /**
  * Construit tous les enregistrements préchargés (fonction pure).
  * Les dates des tâches et des objectifs de semaine sont relatives à `now` ;
- * celles des phases, jalons et étapes de stage restent fixes.
+ * celles des phases, jalons et étapes de stage restent fixes. Tous les
+ * enregistrements sont horodatés `SEED_EPOCH`.
  */
 export function buildSeed(now: Date = new Date()): SeedData {
-  const ts = now.toISOString()
+  const ts = SEED_EPOCH
   const today = todayLocal(now)
   const week0 = weekStart(today)
   const weekOf = (w: number) => addDays(week0, w * 7)
@@ -263,13 +271,15 @@ export async function seedIfEmpty(database: RoadmapDB = defaultDb, now: Date = n
     if (current?.firstOpenAt) return 'skipped' as const
 
     const data = buildSeed(now)
-    const ts = now.toISOString()
+    const firstOpenAt = now.toISOString()
     for (const [table, rows] of Object.entries(data)) {
       if (rows.length > 0) await database.table(table).bulkPut(rows)
     }
+    // `firstOpenAt` est une donnée locale à l'appareil : son écriture ne touche pas `updatedAt`,
+    // pour que la première ouverture d'un appareil ne l'emporte jamais en synchronisation.
     const settings: Settings = current
-      ? { ...current, firstOpenAt: ts, updatedAt: ts }
-      : stamp({ ...SETTINGS, id: 'settings' as const, firstOpenAt: ts }, 'fourni', ts)
+      ? { ...current, firstOpenAt }
+      : stamp({ ...SETTINGS, id: 'settings' as const, firstOpenAt }, 'fourni', SEED_EPOCH)
     await database.settings.put(settings)
     return 'seeded' as const
   })

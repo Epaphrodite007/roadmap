@@ -1,5 +1,5 @@
 import { db, type RoadmapDB } from '@/db/db'
-import { alive, put, patch, softDelete, stamp } from '@/db/repo/base'
+import { alive, defined, put, patch, softDelete, stamp } from '@/db/repo/base'
 import { realSkillProgress } from '@/db/repo/dashboard'
 import { DEFAULT_SETTINGS } from '@/domain/defaults'
 import { newId } from '@/domain/ids'
@@ -32,7 +32,8 @@ export async function createTask(input: TaskInput, database: RoadmapDB = db): Pr
       isFirmDeadline: false,
       kind: 'libre',
       completedAt: null,
-      ...rest,
+      // Une clé explicitement `undefined` n'écrase pas la valeur par défaut.
+      ...defined(rest),
     },
     origin,
   )
@@ -51,7 +52,7 @@ export function updateTask(
 ): Promise<Task> {
   return database.transaction('rw', database.tasks, database.taskReschedules, async () => {
     const task = await database.tasks.get(id)
-    if (!task) throw new Error(`Enregistrement introuvable : ${id}`)
+    if (!task || task.deletedAt !== null) throw new Error(`Enregistrement introuvable : ${id}`)
     const now = new Date().toISOString()
     const dateChanged = changes.dueDate !== undefined && changes.dueDate !== task.dueDate
     if (task.isFirmDeadline && options.confirmFirm !== true && (dateChanged || changes.isFirmDeadline === false)) {
@@ -205,7 +206,10 @@ export async function listSubTasks(taskId: string, database: RoadmapDB = db): Pr
 
 export type SubTaskDraft = { id?: string; title: string; done: boolean }
 
-/** Remplace les sous-tâches d'une tâche : conserve les existantes, crée les nouvelles, supprime (logiquement) les retirées. */
+/**
+ * Remplace les sous-tâches d'une tâche : conserve les existantes (réécrites seulement si titre, état ou ordre change),
+ * crée les nouvelles, supprime (logiquement) les retirées.
+ */
 export function saveSubTasks(taskId: string, drafts: SubTaskDraft[], database: RoadmapDB = db): Promise<void> {
   return database.transaction('rw', database.subTasks, async () => {
     const now = new Date().toISOString()
@@ -216,8 +220,12 @@ export function saveSubTasks(taskId: string, drafts: SubTaskDraft[], database: R
     }
     for (const [i, d] of drafts.entries()) {
       const prev = d.id ? existing.find((s) => s.id === d.id) : undefined
-      if (prev) await database.subTasks.put({ ...prev, title: d.title, done: d.done, sortOrder: i, updatedAt: now })
-      else
+      if (prev) {
+        // Une sous-tâche inchangée n'est pas réécrite : son `updatedAt` reste celui de sa dernière vraie modification.
+        if (prev.title !== d.title || prev.done !== d.done || prev.sortOrder !== i) {
+          await database.subTasks.put({ ...prev, title: d.title, done: d.done, sortOrder: i, updatedAt: now })
+        }
+      } else
         await database.subTasks.put(
           stamp({ id: newId(), taskId, title: d.title, done: d.done, sortOrder: i }, 'utilisateur', now) as SubTask,
         )

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createDb, type RoadmapDB } from '@/db/db'
 import { newId, seedId } from '@/domain/ids'
-import { seedIfEmpty } from '@/seed/seed'
+import { createTask, updateTask } from '@/db/repo/tasks'
+import { updateSettings } from '@/db/repo/settings'
+import { buildSeed, SEED_EPOCH, seedIfEmpty } from '@/seed/seed'
 
 const fresh = () => createDb('test-' + newId())
 
@@ -87,5 +89,46 @@ describe('seedIfEmpty', () => {
     await seedIfEmpty(b, new Date(2026, 11, 20))
     const ids = async (db: RoadmapDB) => (await db.modules.toCollection().primaryKeys()).sort()
     expect(await ids(a)).toEqual(await ids(b))
+  })
+
+  it('tous les enregistrements préchargés sont horodatés SEED_EPOCH, réglages et profil compris', async () => {
+    const db = fresh()
+    const now = new Date(2026, 11, 15, 9, 30)
+    await seedIfEmpty(db, now)
+    let rows = 0
+    for (const table of db.tables) {
+      for (const r of (await table.toArray()) as { createdAt: string; updatedAt: string }[]) {
+        expect(r.createdAt).toBe(SEED_EPOCH)
+        expect(r.updatedAt).toBe(SEED_EPOCH)
+        rows++
+      }
+    }
+    expect(rows).toBeGreaterThan(100)
+    const settings = await db.settings.get('settings')
+    expect(settings?.firstOpenAt).toBe(now.toISOString())
+    expect(settings?.updatedAt).toBe(SEED_EPOCH)
+    expect((await db.profiles.toArray())[0].updatedAt).toBe(SEED_EPOCH)
+    // buildSeed ne dépend pas de l'heure pour l'horodatage.
+    expect(buildSeed(new Date(2027, 0, 3)).skills[0].updatedAt).toBe(SEED_EPOCH)
+  })
+
+  it('des réglages existants sans firstOpenAt gardent leur updatedAt au préchargement', async () => {
+    const db = fresh()
+    const edited = await updateSettings({ ollamaUrl: 'http://localhost:11434' }, db)
+    await seedIfEmpty(db, new Date(2026, 11, 15))
+    const settings = await db.settings.get('settings')
+    expect(settings?.firstOpenAt).not.toBeNull()
+    expect(settings?.updatedAt).toBe(edited.updatedAt)
+  })
+
+  it('une modification ultérieure a un updatedAt postérieur à SEED_EPOCH', async () => {
+    const db = fresh()
+    await seedIfEmpty(db, new Date(2026, 11, 15))
+    const t = await updateTask(seedId('task:w0:1'), { title: 'Modifiée' }, {}, db)
+    expect(t.createdAt).toBe(SEED_EPOCH)
+    expect(t.updatedAt > SEED_EPOCH).toBe(true)
+    const s = await updateSettings({ theme: 'current' }, db)
+    expect(s.updatedAt > SEED_EPOCH).toBe(true)
+    expect((await createTask({ title: 'Nouvelle' }, db)).updatedAt > SEED_EPOCH).toBe(true)
   })
 })

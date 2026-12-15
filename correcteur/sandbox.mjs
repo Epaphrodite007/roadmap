@@ -28,11 +28,14 @@ function envLanceur() {
   return env
 }
 
-// Lanceur exécuté dans la sandbox juste avant le programme : vérifie que la
-// commande existe, écrit un octet sur le descripteur 3 (preuve que la sandbox
-// est montée), ferme ce descripteur puis cède la place au programme (exec).
-// Sans cet octet, l'échec vient de la sandbox (systemd-run, bwrap), pas du programme.
-const LANCEUR = 'command -v "$1" >/dev/null 2>&1 || { echo "commande introuvable : $1" >&2; exit 127; }; printf D >&3 && exec 3>&- && exec "$@"'
+// Lanceur exécuté dans la sandbox juste avant le programme : écrit un octet sur
+// le descripteur 3 (preuve que la sandbox est montée), ferme ce descripteur puis
+// cède la place au programme (exec), sans condition. Sans cet octet, l'échec vient
+// de la sandbox (systemd-run, bwrap). Un exec raté après l'octet (programme absent
+// ou non exécutable, 127/126) est un résultat ordinaire du programme : du code non
+// fiable peut effacer son propre binaire dans /work, cela ne doit pas devenir une
+// erreur moteur. La présence des outils est vérifiée côté hôte par les recettes.
+const LANCEUR = 'printf D >&3 && exec 3>&- && exec "$@"'
 const FD_DEMARRAGE = 3
 
 /** Construit la ligne de commande complète, dans l'ordre imposé. */
@@ -103,8 +106,8 @@ function collecteur(limite) {
  * tuée (minuteur horloge, arrêt du scope après un OOM), `exitCode` vaut null.
  *
  * `sandboxError` : message français quand la sandbox n'a pas pu démarrer le
- * programme (bus systemd injoignable, montage bwrap impossible, commande
- * introuvable…), null sinon. C'est une erreur moteur, jamais un échec du programme.
+ * programme (bus systemd injoignable, montage bwrap impossible…), null sinon.
+ * Un programme introuvable dans la sandbox donne exit 127 et sandboxError null. C'est une erreur moteur, jamais un échec du programme.
  */
 export async function runSandboxed({
   workdir,

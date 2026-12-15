@@ -273,8 +273,11 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
     expect(r.stdout).toBe('')
 
     await withTempDir(async (workdir) => {
-      const introuvable = await runSandboxed({ workdir, argv: ['commande-introuvable'] })
-      expect(introuvable.sandboxError).toMatch(/commande introuvable/)
+      // Programme absent : la sandbox a démarré, l'exec échoue → résultat ordinaire du programme
+      // (sinon du code non fiable pourrait effacer son binaire pour transformer ses échecs en erreurs moteur).
+      const introuvable = await runSandboxed({ workdir, argv: ['./commande-introuvable'] })
+      expect(introuvable.sandboxError).toBeNull()
+      expect(introuvable.exitCode).toBe(127)
 
       // Un programme qui échoue normalement n'est pas une erreur de sandbox.
       const echec = await runSandboxed({ workdir, argv: ['sh', '-c', 'echo raté >&2; exit 1'] })

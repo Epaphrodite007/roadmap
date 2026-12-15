@@ -1,0 +1,115 @@
+/* Transcrit de docs/contenu-initial.md §3.A. */
+import type { SkillSeed } from '../types'
+
+const cs = true
+
+export const A: SkillSeed = {
+  code: 'A',
+  title: 'Programmation en C',
+  priority: 'ELEVEE',
+  objective: 'Résoudre des exercices algorithmiques sans assistance permanente, en respectant l\'Epitech C Coding Style v7.1.',
+  origin: 'fourni',
+  evaluationNote: 'Exposé via Epitech',
+  resources: [
+    { title: 'cppreference, partie C', url: 'https://en.cppreference.com/w/c' },
+    { title: 'Pages de manuel Linux', url: 'https://man7.org/linux/man-pages/' },
+    { title: 'Démarrage rapide de Valgrind', url: 'https://valgrind.org/docs/manual/quick-start.html' },
+    { title: 'Documentation GDB', url: 'https://sourceware.org/gdb/documentation/' },
+    { title: 'Epitech C Coding Style v7.1 : document de l\'intranet Epitech', url: null },
+  ],
+  masteryCriteria: [
+    { label: 'Écrire de mémoire une liste chaînée générique (création, ajout, suppression, libération) sans fuite (Valgrind : 0 octet perdu).', origin: 'propose' },
+    { label: 'Résoudre 10 exercices algorithmiques de difficulté 2 ou plus sans aide extérieure, en moins de 45 min chacun.', origin: 'propose' },
+    { label: 'Expliquer la complexité de ses algorithmes de tri et de recherche.', origin: 'propose' },
+    { label: 'Déboguer un crash avec GDB (backtrace, points d\'arrêt).', origin: 'propose' },
+    { label: 'Livrer un projet avec un Makefile propre, conforme au Coding Style (0 faute majeure).', origin: 'propose' },
+  ],
+  modules: [
+    {
+      code: 'A1',
+      title: 'Bases et rigueur',
+      phases: [1],
+      minutes: 360,
+      notions: ['Variables et types', 'Conditions et boucles', 'Fonctions et modularité', 'Compilation et erreurs', 'Coding Style'],
+      miniProject: null,
+      exercises: [
+        { statement: 'my_strlen', difficulty: 1, codingStyle: cs },
+        { statement: 'my_putnbr et my_getnbr, avec gestion des négatifs et du dépassement', difficulty: 2, codingStyle: cs },
+        { statement: 'Mise en place : un Makefile (all, clean, fclean, re) et une vérification du Coding Style sur tous les fichiers', difficulty: 1, codingStyle: cs },
+      ],
+      criteria: ['Tous les exercices compilent avec -Wall -Wextra sans avertissement, et respectent le Coding Style.'],
+    },
+    {
+      code: 'A2',
+      title: 'Pointeurs, tableaux et chaînes',
+      phases: [1],
+      minutes: 480,
+      notions: ['Pointeurs', 'Tableaux', 'Chaînes de caractères'],
+      miniProject: null,
+      exercises: [
+        { statement: 'my_swap', difficulty: 1, codingStyle: cs },
+        { statement: 'my_revstr', difficulty: 1, codingStyle: cs },
+        { statement: 'my_strcpy et my_strncpy', difficulty: 1, codingStyle: cs },
+        { statement: 'my_str_to_word_array', difficulty: 2, codingStyle: cs },
+        { statement: 'Tri d\'un tableau d\'entiers par pointeurs', difficulty: 2, codingStyle: cs },
+      ],
+      criteria: ['Savoir expliquer *p, &x, p[i] et *(p + i), et réussir les 5 exercices sans aide.'],
+    },
+    {
+      code: 'A3',
+      title: 'Mémoire dynamique',
+      phases: [1],
+      minutes: 480,
+      notions: ['Allocation dynamique', 'Gestion de la mémoire', 'Débogage'],
+      miniProject: 'Un mini-allocateur pédagogique (un pool de blocs de taille fixe).',
+      exercises: [
+        { statement: 'my_strdup', difficulty: 1, codingStyle: cs },
+        { statement: 'Un tableau dynamique redimensionnable (push, pop, free)', difficulty: 2, codingStyle: cs },
+        { statement: 'Débogage : corriger 3 programmes fournis qui fuient ou plantent, en s\'aidant de Valgrind et GDB', difficulty: 2, codingStyle: cs },
+      ],
+      criteria: ['Valgrind n\'affiche aucune erreur ni aucune fuite sur tous les exercices.'],
+    },
+    {
+      code: 'A4',
+      title: 'Structures et listes chaînées',
+      phases: [1],
+      minutes: 480,
+      notions: ['Structures', 'Listes chaînées'],
+      miniProject: 'Un carnet de contacts en ligne de commande (ajout, recherche, suppression, sauvegarde dans un fichier à partir du module A6).',
+      exercises: [
+        { statement: 'Une liste chaînée (push_front, push_back, delete_if, reverse, sort)', difficulty: 2, codingStyle: cs },
+        { statement: 'Une pile et une file construites sur la liste chaînée', difficulty: 2, codingStyle: cs },
+      ],
+      criteria: ['La liste est réécrite de mémoire en moins de 40 min, sans fuite.'],
+    },
+    {
+      code: 'A5',
+      title: 'Algorithmique',
+      phases: [1, 2],
+      minutes: 600,
+      notions: ['Tri', 'Recherche', 'Récursivité', 'Complexité'],
+      miniProject: null,
+      exercises: [
+        { statement: 'Tri à bulles, tri par insertion, tri fusion et tri rapide, avec mesure du temps d\'exécution', difficulty: 2, codingStyle: cs },
+        { statement: 'Recherche dichotomique', difficulty: 1, codingStyle: cs },
+        { statement: 'Récursivité : factorielle, puissance, permutations, N-reines (8 dames)', difficulty: 3, codingStyle: cs },
+        { statement: 'Pratique régulière : 2 exercices algorithmiques par semaine, sans aide', difficulty: 2, codingStyle: cs },
+      ],
+      criteria: ['Savoir justifier O(n²) ou O(n log n) pour chaque tri, et réussir 10 exercices autonomes (critère de maîtrise n° 2).'],
+    },
+    {
+      code: 'A6',
+      title: 'Fichiers et programmation système',
+      phases: [2, 3, 4],
+      minutes: 600,
+      notions: ['Manipulation de fichiers', 'Programmation système', 'Qualité et organisation du code'],
+      miniProject: 'Un mini-shell (commande, arguments, cd, exit).',
+      exercises: [
+        { statement: 'open, read et write pour une version simplifiée de cat et wc', difficulty: 2, codingStyle: cs },
+        { statement: 'La gestion de errno', difficulty: 2, codingStyle: cs },
+        { statement: 'fork, exec et wait (mini-shell à 1 commande)', difficulty: 3, codingStyle: cs },
+      ],
+      criteria: ['Tous les cas d\'erreur système sont gérés, et le code est découpé en fichiers et modules.'],
+    },
+  ],
+}

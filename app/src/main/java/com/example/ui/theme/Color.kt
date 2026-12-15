@@ -1,0 +1,61 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// NOVA Authentic Slate & Monochrome Palette (extracted directly from NOVA UI)
+// Dark Theme Surfaces (soft charcoal slate, never pure black, NO cyan)
+val NovaDarkCanvas = Color(0xFF1D2127)
+val NovaDarkSidebar = Color(0xFF21262D)
+val NovaDarkCard = Color(0xFF262C34)
+val NovaDarkInset = Color(0xFF1D2229)
+val NovaDarkElevated = Color(0xFF2E353F)
+val NovaDarkBorder = Color(0xFF333A44)
+val NovaDarkBorderSubtle = Color(0xFF2B313A)
+val NovaDarkTextPrimary = Color(0xFFF3F5F8)
+val NovaDarkTextSecondary = Color(0xFF8F97A3)
+
+// Light Theme Surfaces (Apple x SaaS warm-cool off-white, harmonious counterpart)
+val NovaLightCanvas = Color(0xFFF3F5F8)
+val NovaLightSidebar = Color(0xFFFFFFFF)
+val NovaLightCard = Color(0xFFFFFFFF)
+val NovaLightInset = Color(0xFFF6F7FA)
+val NovaLightElevated = Color(0xFFEBEFF5)
+val NovaLightBorder = Color(0xFFE1E5EC)
+val NovaLightBorderSubtle = Color(0xFFECEFF4)
+val NovaLightTextPrimary = Color(0xFF1A1D22)
+val NovaLightTextSecondary = Color(0xFF646D7A)
+
+// Inverted Hero Card & Primary Pill Tokens
+val NovaPureWhite = Color(0xFFFFFFFF)
+val NovaCharcoalInk = Color(0xFF1A1D22)
+val NovaCharcoalSurface = Color(0xFF22272F)
+
+// Restrained Semantic Micro-Status Tints (matching NOVA's "En retard" & "50 %" chips)
+val NovaSuccessDark = Color(0xFF4ADE80)
+val NovaSuccessBgDark = Color(0xFF1D3129)
+val NovaSuccessLight = Color(0xFF15803D)
+val NovaSuccessBgLight = Color(0xFFEAF7EF)
+
+val NovaWarningDark = Color(0xFFFBBF24)
+val NovaWarningBgDark = Color(0xFF352C1B)
+val NovaWarningLight = Color(0xFFB45309)
+val NovaWarningBgLight = Color(0xFFFEF3E2)
+
+val NovaDangerDark = Color(0xFFF87171)
+val NovaDangerBgDark = Color(0xFF3B2227)
+val NovaDangerLight = Color(0xFFDC2626)
+val NovaDangerBgLight = Color(0xFFFEECEE)
+
+// Muted Editorial Category Tints (subtle, cohesive, zero neon/cyan overload)
+val CatEpitechDark = Color(0xFFCBD5E1)
+val CatEpitechLight = Color(0xFF334155)
+val CatLearningDark = Color(0xFFA5B4FC)
+val CatLearningLight = Color(0xFF4338CA)
+val CatProjectDark = Color(0xFFC4B5FD)
+val CatProjectLight = Color(0xFF6D28D9)
+val CatApplicationDark = Color(0xFF6EE7B7)
+val CatApplicationLight = Color(0xFF047857)
+val CatInterviewDark = Color(0xFFFCD34D)
+val CatInterviewLight = Color(0xFFB45309)
+val CatPersonalDark = Color(0xFF9CA3AF)
+val CatPersonalLight = Color(0xFF4B5563)

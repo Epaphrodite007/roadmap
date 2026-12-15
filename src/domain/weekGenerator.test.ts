@@ -105,4 +105,18 @@ describe('proposeWeek', () => {
     const p = proposeWeek({ ...base, modules: [mod('mA', 'A', 1, { phaseNumbers: [2] })] })
     expect(p.some((x) => x.moduleId === 'mA')).toBe(false)
   })
+  it("ne place jamais une étape de stage après sa propre échéance", () => {
+    const mods = ['a', 'b', 'c'].map((id) => mod(id, 'A', 1, { completedAt: '2026-12-11' }))
+    const steps = [{ id: 's1', title: 'CV', dueDate: '2026-12-15', status: 'A_FAIRE' }] as InternshipStep[]
+    const p = proposeWeek({ ...base, modules: mods, exercises: [], internshipSteps: steps })
+    const stage = p.find((x) => x.key === 'stage:s1')!
+    expect(p.length).toBe(4)
+    expect(stage.dueDate <= '2026-12-15').toBe(true)
+  })
+  it('ignore les compétences supprimées', () => {
+    const skills = base.skills.map((s) => (s.id === 'A' ? { ...s, deletedAt: 'x' } : s))
+    const p = proposeWeek({ ...base, skills })
+    expect(p.some((x) => x.skillId === 'A')).toBe(false)
+    expect(p.some((x) => x.skillId === 'B')).toBe(true)
+  })
 })

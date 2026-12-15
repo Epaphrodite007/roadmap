@@ -1,4 +1,4 @@
-import { daysBetween } from './dates'
+import { daysBetween, isoToLocalDay } from './dates'
 import { isOverdue } from './tasks'
 import { availableSkillIds, orderSkills } from './weekGenerator'
 import type { Exercise, LearningModule, Skill, SkillDependency, Task } from './types'
@@ -25,12 +25,6 @@ export type SuggestionsInput = {
   lastExportAt: string | null
   /** Défaut : 30. */
   exportReminderDays?: number
-}
-
-function dayOf(iso: string): string {
-  const d = new Date(iso)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
 export function dashboardSuggestions(input: SuggestionsInput): Suggestion[] {
@@ -65,7 +59,7 @@ export function dashboardSuggestions(input: SuggestionsInput): Suggestion[] {
   if (input.lastExportAt === null) {
     out.push({ kind: 'export', title: 'Exporter mes données', detail: "Aucun export n'a encore été fait.", to: '/parametres' })
   } else {
-    const days = daysBetween(dayOf(input.lastExportAt), input.today)
+    const days = daysBetween(isoToLocalDay(input.lastExportAt), input.today)
     if (days > limit) {
       out.push({ kind: 'export', title: 'Exporter mes données', detail: `Dernier export il y a ${days} jours.`, to: '/parametres' })
     }

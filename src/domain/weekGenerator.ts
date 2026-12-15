@@ -1,4 +1,4 @@
-import { addDays, maxDay } from './dates'
+import { addDays, isoToLocalDay, maxDay, minDay } from './dates'
 import type {
   EpitechLoad,
   Exercise,
@@ -50,7 +50,9 @@ const PRIORITY_RANK: Record<SkillPriority, number> = { ELEVEE: 0, INTERMEDIAIRE:
 
 /** Compétences triées : priorité (élevée d'abord), puis `sortOrder`. */
 export function orderSkills(skills: Skill[]): Skill[] {
-  return [...skills].sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.sortOrder - b.sortOrder)
+  return skills
+    .filter((s) => s.deletedAt == null)
+    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.sortOrder - b.sortOrder)
 }
 
 /** Une compétence est disponible si toutes ses dépendances sont à au moins 0,30 (sans dépendance : disponible). */
@@ -61,17 +63,11 @@ export function availableSkillIds(
 ): Set<string> {
   const ok = new Set<string>()
   for (const s of skills) {
+    if (s.deletedAt != null) continue
     const deps = dependencies.filter((d) => d.skillId === s.id && d.deletedAt == null)
     if (deps.every((d) => (skillProgress[d.requiresSkillId] ?? 0) >= DEPENDENCY_THRESHOLD)) ok.add(s.id)
   }
   return ok
-}
-
-function dayOf(iso: string): string {
-  if (iso.length === 10) return iso
-  const d = new Date(iso)
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
 function roundTo15(n: number): number {
@@ -85,10 +81,11 @@ export function proposeWeek(input: WeekInput): Proposal[] {
   const cap = input.caps[input.load]
   const live = input.existingTasks.filter((t) => t.deletedAt == null && t.status !== 'TERMINEE')
 
-  const raw: Omit<Proposal, 'dueDate'>[] = []
+  type Raw = Omit<Proposal, 'dueDate'> & { latest?: string }
+  const raw: Raw[] = []
   let total = 0
   let stopped = false
-  const push = (p: Omit<Proposal, 'dueDate'>) => {
+  const push = (p: Raw) => {
     if (stopped) return
     if (total + p.minutes > cap) {
       stopped = true
@@ -98,13 +95,13 @@ export function proposeWeek(input: WeekInput): Proposal[] {
     raw.push(p)
   }
 
-  const skillById = new Map(input.skills.map((s) => [s.id, s]))
+  const skillById = new Map(input.skills.filter((s) => s.deletedAt == null).map((s) => [s.id, s]))
   const mods = input.modules.filter((m) => m.deletedAt == null)
 
   // 3. Révisions J+3 / J+10
   for (const m of mods) {
     if (!m.completedAt) continue
-    const done = dayOf(m.completedAt)
+    const done = isoToLocalDay(m.completedAt)
     const tag = inWeek(addDays(done, 3)) ? 'J3' : inWeek(addDays(done, 10)) ? 'J10' : null
     if (!tag) continue
     const covered = live.some(
@@ -133,6 +130,7 @@ export function proposeWeek(input: WeekInput): Proposal[] {
       title: s.title,
       kind: 'stage',
       minutes: STAGE_STEP_MINUTES,
+      latest: s.dueDate ?? undefined,
       reason: 'Étape de la recherche de stage à échéance cette semaine.',
     })
   }
@@ -169,5 +167,8 @@ export function proposeWeek(input: WeekInput): Proposal[] {
   }
 
   // 8. Répartition lundi → vendredi, jamais avant aujourd'hui
-  return raw.map((p, i) => ({ ...p, dueDate: maxDay(addDays(weekStart, i % 5), today) }))
+  return raw.map(({ latest, ...p }, i) => {
+    const day = addDays(weekStart, i % 5)
+    return { ...p, dueDate: maxDay(latest ? minDay(latest, day) : day, today) }
+  })
 }

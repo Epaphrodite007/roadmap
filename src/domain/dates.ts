@@ -21,6 +21,15 @@ export function addDays(day: string, n: number): string {
   return toLocalDay(addDaysFns(parseISO(day), n))
 }
 
+export function minDay(a: string, b: string): string {
+  return a <= b ? a : b
+}
+
+/** Jour local d'un horodatage ISO ; une chaîne « jour » (10 caractères) est renvoyée telle quelle. */
+export function isoToLocalDay(iso: string): string {
+  return iso.length === 10 ? iso : toLocalDay(new Date(iso))
+}
+
 export function maxDay(a: string, b: string): string {
   return a >= b ? a : b
 }

@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import PrepCard from './PrepCard'
+import type { Phase } from '@/domain/types'
 
-const phases = [
+const phases: Pick<Phase, 'number' | 'start' | 'end'>[] = [
   { number: 1, start: '2026-12-15', end: '2027-01-31' },
   { number: 2, start: '2027-02-01', end: '2027-02-28' },
   { number: 6, start: '2027-06-01', end: '2027-12-31' },

@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { useGlassNav } from './glassNav'
 
 function Page() {
@@ -28,23 +28,25 @@ function setup() {
 
 describe('useGlassNav', () => {
   afterEach(() => {
-    delete (document as { startViewTransition?: unknown }).startViewTransition
     delete document.documentElement.dataset.nav
   })
 
-  it('navigue normalement sans View Transitions', async () => {
+  it('navigue normalement et note le sens du mouvement', async () => {
     setup()
     await userEvent.click(screen.getByRole('link', { name: 'Aller' }))
     expect(screen.getByText('Page B')).toBeInTheDocument()
+    expect(document.documentElement.dataset.nav).toBe('push')
   })
 
-  it('passe par une View Transition quand le navigateur sait le faire', async () => {
-    const start = vi.fn((update: () => Promise<void>) => ({ finished: update() }))
-    ;(document as { startViewTransition?: unknown }).startViewTransition = start
+  it("n'utilise pas l'API View Transitions", async () => {
+    let called = false
+    ;(document as { startViewTransition?: unknown }).startViewTransition = () => {
+      called = true
+    }
     setup()
     await userEvent.click(screen.getByRole('link', { name: 'Aller' }))
-    expect(start).toHaveBeenCalledOnce()
-    await waitFor(() => expect(screen.getByText('Page B')).toBeInTheDocument())
-    await waitFor(() => expect(document.documentElement.dataset.nav).toBeUndefined())
+    expect(called).toBe(false)
+    expect(screen.getByText('Page B')).toBeInTheDocument()
+    delete (document as { startViewTransition?: unknown }).startViewTransition
   })
 })

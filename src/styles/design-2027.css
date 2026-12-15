@@ -2460,124 +2460,46 @@ input[type="checkbox"]:checked {
 }
 
 /* ---------------------------------------------------------------- Transitions entre les pages */
-
-/* La barre d'onglets et la barre du haut restent en place pendant la transition */
-/* Le nom n'est posé que pendant une transition : posé en permanence, il perturbe le rendu de Safari sur iPhone. */
-html[data-nav] .tabbar {
-  view-transition-name: tabbar;
+/*
+ * La page qui arrive s'anime seule, avec de simples animations CSS (opacité et déplacement),
+ * que Safari sur iPhone dessine sans problème. Le sens est noté sur <html> par le lien.
+ * « backwards » : une fois l'animation finie, la page n'a plus aucune transformation.
+ */
+.main-viewport > :not(.voyage) {
+  animation: page-in-tab 0.5s var(--spring-soft) backwards;
 }
-html[data-nav] .topbar {
-  view-transition-name: topbar;
+html[data-nav="push"] .main-viewport > :not(.voyage) {
+  animation: page-in-push 0.45s var(--ease) backwards;
 }
-::view-transition-old(tabbar) {
-  display: none;
+html[data-nav="pop"] .main-viewport > :not(.voyage) {
+  animation: page-in-pop 0.45s var(--ease) backwards;
 }
-::view-transition-new(tabbar) {
-  animation: none;
-}
-::view-transition-group(topbar) {
-  animation-duration: 0.35s;
-}
-
-/* Onglet : la page arrive en fondu, en se posant, avec un léger flou */
-html[data-nav="tab"]::view-transition-old(root) {
-  animation: vt-out 0.22s ease-in both;
-}
-html[data-nav="tab"]::view-transition-new(root) {
-  animation: vt-settle 0.55s var(--spring-soft) both;
-}
-/* Fiche : elle entre par la droite, la page d'avant recule et s'assombrit */
-html[data-nav="push"]::view-transition-old(root) {
-  animation: vt-push-old 0.5s var(--ease) both;
-}
-html[data-nav="push"]::view-transition-new(root) {
-  animation: vt-push-new 0.5s var(--ease) both;
-  box-shadow: -20px 0 40px -20px rgba(0, 0, 0, 0.25);
-}
-/* Retour : le même chemin, à l'envers */
-html[data-nav="pop"]::view-transition-old(root) {
-  z-index: 2;
-  animation: vt-pop-old 0.45s var(--ease) both;
-}
-html[data-nav="pop"]::view-transition-new(root) {
-  z-index: 1;
-  animation: vt-pop-new 0.45s var(--ease) both;
-}
-/* Voyage : on plonge dans l'espace */
-html[data-nav="voyage"]::view-transition-old(root) {
-  animation: vt-dive-old 0.6s var(--ease) both;
-}
-html[data-nav="voyage"]::view-transition-new(root) {
-  animation: vt-dive-new 0.7s var(--ease) both;
-}
-html[data-nav="fade"]::view-transition-old(root),
-html[data-nav="fade"]::view-transition-new(root) {
-  animation-duration: 0.2s;
-}
-html[data-nav]::view-transition-old(root),
-html[data-nav]::view-transition-new(root) {
-  mix-blend-mode: normal;
+.main-viewport > .voyage {
+  animation: voyage-in 0.7s var(--ease) backwards;
 }
 
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: scale(0.99);
-  }
-}
-@keyframes vt-settle {
+@keyframes page-in-tab {
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.985);
-    filter: blur(6px);
   }
 }
-@keyframes vt-push-old {
-  to {
+@keyframes page-in-push {
+  from {
+    opacity: 0.4;
+    transform: translateX(38%);
+  }
+}
+@keyframes page-in-pop {
+  from {
+    opacity: 0.4;
     transform: translateX(-28%);
-    filter: brightness(0.82);
   }
 }
-@keyframes vt-push-new {
-  from {
-    transform: translateX(100%);
-  }
-}
-@keyframes vt-pop-old {
-  to {
-    transform: translateX(100%);
-  }
-}
-@keyframes vt-pop-new {
-  from {
-    transform: translateX(-28%);
-    filter: brightness(0.82);
-  }
-}
-@keyframes vt-dive-old {
-  to {
-    opacity: 0;
-    transform: scale(1.12);
-    filter: blur(10px);
-  }
-}
-@keyframes vt-dive-new {
+@keyframes voyage-in {
   from {
     opacity: 0;
-    transform: scale(0.9);
-  }
-}
-
-/* Sans View Transitions : la page apparaît quand même en douceur */
-@supports not (view-transition-name: none) {
-  .main-viewport > :not(.voyage) {
-    animation: vt-fade-in 0.4s var(--spring-soft) backwards;
-  }
-}
-@keyframes vt-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: scale(1.08);
   }
 }
 

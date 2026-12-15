@@ -784,3 +784,26 @@
 @media (width<=520px) {
   .kpi-strip { grid-template-columns: 1fr; }
 }
+
+/* Utilitaires propres aux Tâches (même langage visuel) */
+.task-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.task-toolbar-spacer { flex: 1; }
+.task-cols { display: grid; gap: 12px; align-items: start; }
+.task-cols[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.task-cols[data-cols="7"] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.task-col { background: var(--chip); border-radius: var(--r-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.task-col-title { font-size: 12.5px; font-weight: 700; color: var(--ink-2); margin: 0 0 2px; }
+.task-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.task-card-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.task-link { background: none; border: 0; padding: 0; color: var(--ink-2); font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.task-form { display: flex; flex-direction: column; gap: 12px; }
+.task-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.task-textarea { border-radius: var(--r-md); resize: vertical; min-height: 64px; }
+@media (width<=1100px) {
+  .task-cols[data-cols="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .task-cols[data-cols="7"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width<=520px) {
+  .task-cols[data-cols="4"], .task-cols[data-cols="7"] { grid-template-columns: 1fr; }
+  .task-form-row { grid-template-columns: 1fr; }
+}

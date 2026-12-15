@@ -4,6 +4,7 @@ import { db } from '@/db/db'
 import { seedIfEmpty } from '@/seed/seed'
 import AppShell from '@/shell/AppShell'
 import Dashboard from '@/pages/dashboard/Dashboard'
+import TasksPage from '@/pages/tasks/TasksPage'
 
 function Placeholder({ title }: { title: string }) {
   return <h1 className="nova-page-title">{title}</h1>
@@ -40,7 +41,7 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/taches" element={<Placeholder title="Tâches" />} />
+          <Route path="/taches" element={<TasksPage />} />
           <Route path="/roadmap" element={<Placeholder title="Roadmap" />} />
           <Route path="/parametres" element={<Placeholder title="Paramètres" />} />
         </Route>

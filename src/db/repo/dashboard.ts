@@ -7,7 +7,7 @@ import { dashboardSuggestions, type Suggestion } from '@/domain/suggestions'
 import { isOverdue } from '@/domain/tasks'
 import { availableSkillIds, orderSkills } from '@/domain/weekGenerator'
 import type {
-  CalendarEvent, Goal, Phase, Profile, Project, Settings, Skill, Task, TaskPriority, WeeklyObjective,
+  CalendarEvent, Criterion, Exercise, Goal, LearningModule, Phase, Profile, Project, Settings, Skill, Task, TaskPriority, WeeklyObjective,
 } from '@/domain/types'
 
 export type Deadline = { kind: 'tache' | 'evenement'; id: string; title: string; date: string }
@@ -45,6 +45,33 @@ export type DashboardData = {
 const PRIORITY_RANK: Record<TaskPriority, number> = { BASSE: 0, NORMALE: 1, HAUTE: 2, URGENTE: 3 }
 const ACTIVE_PROJECT_STATUSES = new Set(['EN_COURS', 'A_VERIFIER', 'IDEE'])
 
+/** Progression réelle (0..1) de chaque compétence : exercices et critères de ses modules, pondérés par leur durée. */
+export function realSkillProgress(
+  skills: Skill[],
+  modules: LearningModule[],
+  exercises: Exercise[],
+  criteria: Criterion[],
+): Record<string, number> {
+  const progressByModule = new Map(
+    modules.map((m) => [
+      m.id,
+      moduleProgress(
+        exercises.filter((e) => e.moduleId === m.id),
+        criteria.filter((c) => c.moduleId === m.id),
+      ),
+    ]),
+  )
+  const real: Record<string, number> = {}
+  for (const s of skills) {
+    real[s.id] = skillProgress(
+      modules
+        .filter((m) => m.skillId === s.id)
+        .map((m) => ({ estimatedMinutes: m.estimatedMinutes, progress: progressByModule.get(m.id) ?? 0 })),
+    )
+  }
+  return real
+}
+
 export async function loadDashboard(today: string, database: RoadmapDB = db): Promise<DashboardData> {
   const [
     profiles, goals, phases, skills, dependencies, modules, exercises, criteria, projects, milestones,
@@ -68,24 +95,7 @@ export async function loadDashboard(today: string, database: RoadmapDB = db): Pr
   const liveTasks = alive(tasks)
   const livePhases = alive(phases)
 
-  // Progression par module puis par compétence.
-  const progressByModule = new Map(
-    liveModules.map((m) => [
-      m.id,
-      moduleProgress(
-        liveExercises.filter((e) => e.moduleId === m.id),
-        liveCriteria.filter((c) => c.moduleId === m.id),
-      ),
-    ]),
-  )
-  const realBySkill: Record<string, number> = {}
-  for (const s of liveSkills) {
-    realBySkill[s.id] = skillProgress(
-      liveModules
-        .filter((m) => m.skillId === s.id)
-        .map((m) => ({ estimatedMinutes: m.estimatedMinutes, progress: progressByModule.get(m.id) ?? 0 })),
-    )
-  }
+  const realBySkill = realSkillProgress(liveSkills, liveModules, liveExercises, liveCriteria)
 
   // Projets : portfolio = jalons réalisés, sinon progression manuelle.
   const liveMilestones = alive(milestones)

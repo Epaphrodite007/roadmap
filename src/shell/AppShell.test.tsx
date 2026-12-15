@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import AppShell from '@/shell/AppShell'
@@ -29,8 +30,10 @@ describe('AppShell', () => {
     expect(crumb).toHaveTextContent('Tâches')
   })
 
-  it('le bouton Ajout est désactivé tant que le formulaire n’est pas branché', () => {
+  it('le bouton Ajout ouvre le formulaire de tâche', async () => {
     renderAt('/taches')
-    expect(screen.getByRole('button', { name: /Ajout/ })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /Ajout/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nouvelle tâche' })
+    expect(within(dialog).getByLabelText('Titre')).toBeInTheDocument()
   })
 })

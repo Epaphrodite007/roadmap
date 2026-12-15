@@ -8,6 +8,7 @@ import RoadmapPage from '@/pages/roadmap/RoadmapPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
 import SkillDetail from '@/pages/roadmap/SkillDetail'
 import TasksPage from '@/pages/tasks/TasksPage'
+import VoyagePage from '@/pages/voyage/VoyagePage'
 import Button from '@/ui/Button'
 
 type SeedState = 'chargement' | 'pret' | 'erreur'
@@ -58,6 +59,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/voyage" element={<VoyagePage />} />
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/taches" element={<TasksPage />} />

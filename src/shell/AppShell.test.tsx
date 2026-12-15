@@ -17,14 +17,14 @@ function renderAt(path: string) {
 }
 
 describe('AppShell', () => {
-  it('affiche la marque, le fil d’Ariane et les 4 liens', () => {
+  it('affiche la marque, le fil d’Ariane et les 5 liens', () => {
     renderAt('/taches')
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
-    for (const label of ['Vue d\'ensemble', 'Tâches', 'Roadmap', 'Paramètres']) {
+    for (const label of ['Vue d\'ensemble', 'Tâches', 'Roadmap', 'Voyage', 'Paramètres']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument()
     }
     expect(screen.queryByRole('link', { name: 'Calendrier' })).toBeNull()
-    expect(screen.getAllByText('ROADMAP').length).toBeGreaterThan(0)
+    expect(screen.getByText('Roadmap 2027')).toBeInTheDocument()
     expect(screen.getByText('contenu')).toBeInTheDocument()
     const crumb = document.querySelector('.breadcrumb-current')
     expect(crumb).toHaveTextContent('Tâches')

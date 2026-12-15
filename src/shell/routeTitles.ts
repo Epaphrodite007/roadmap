@@ -2,6 +2,7 @@ export const routeTitles: Record<string, string> = {
   '/': "Vue d'ensemble",
   '/taches': 'Tâches',
   '/roadmap': 'Roadmap',
+  '/voyage': 'Voyage',
   '/parametres': 'Paramètres',
 }
 

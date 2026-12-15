@@ -1,0 +1,88 @@
+/* Le voyage : page plein écran, sombre et dorée, posée au-dessus de l'app. */
+.voyage{--v-bg:#050608;--v-ink:#F2F0EA;--v-soft:#A7ABB0;--v-muted:#8B9096;--v-gold:#D4AF6A;--v-glass:rgba(14,17,21,.62);--v-line:rgba(255,255,255,.1);position:fixed;inset:0;z-index:60;background:var(--v-bg);color:var(--v-ink);font:16px/1.5 var(--font-sans);overflow:hidden;color-scheme:dark;-webkit-tap-highlight-color:transparent}
+.voyage *{box-sizing:border-box;min-width:0}
+.voyage #v-stage{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.voyage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.voyage.no-gl #v-stage{background:radial-gradient(120% 80% at 50% 20%,#1a1610 0%,#050608 60%)}
+.voyage button,.voyage a{font:inherit;color:inherit;cursor:pointer}
+.voyage button:focus-visible,.voyage a:focus-visible{outline:2px solid var(--v-gold);outline-offset:3px}
+.voyage .glass{background:var(--v-glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--v-line)}
+.voyage #v-ui{position:absolute;inset:0;margin:0 auto;max-width:460px;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));pointer-events:none;transition:opacity .8s ease}
+.voyage #v-ui.wait{opacity:0}
+.voyage #v-ui>*{pointer-events:auto}
+.voyage #v-ui>.spacer{pointer-events:none;flex:1}
+.voyage header{display:flex;align-items:flex-start;gap:10px}
+.voyage .over{font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--v-gold)}
+.voyage h1{margin:2px 0 0;font-size:34px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.voyage .note{font-size:12px;color:var(--v-muted);margin-top:4px}
+.voyage .tools{margin-left:auto;display:flex;gap:8px;align-items:center}
+.voyage .icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+.voyage .ring{position:relative;width:58px;height:58px;flex:none}
+.voyage .ring svg{transform:rotate(-90deg)}
+.voyage .ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+.voyage #v-num{position:absolute;left:0;right:0;top:27%;transform:translateY(-50%);text-align:center;pointer-events:none;font-size:clamp(96px,17vh,150px);line-height:1;font-weight:900;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px var(--v-gold)}
+.voyage .fx{transition:opacity .45s cubic-bezier(.2,.8,.2,1),transform .55s cubic-bezier(.2,.8,.2,1),filter .45s ease}
+.voyage #v-content{display:flex;flex-direction:column;gap:8px}
+.voyage #v-content.out{opacity:0;transform:translateY(-18px) scale(.98);filter:blur(8px)}
+.voyage #v-content.pre{opacity:0;transform:translateY(26px) scale(.98);filter:blur(8px);transition:none}
+.voyage #v-num.out{opacity:0;transform:translateY(-50%) scale(1.6);filter:blur(8px)}
+.voyage #v-num.pre{opacity:0;transform:translateY(-50%) scale(.6);filter:blur(8px);transition:none}
+.voyage #v-num.hide,.voyage #v-content.hide{opacity:0;pointer-events:none}
+.voyage .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.voyage h2{margin:0;font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.voyage .tag{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--v-soft)}
+.voyage .tag.on{color:var(--v-gold)}
+.voyage .obj{font-size:15px;font-weight:600;line-height:1.3}
+.voyage .obj span{color:var(--v-soft);font-weight:500;font-size:13px}
+.voyage .card{border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.voyage .meta{display:flex;align-items:center;gap:7px;font-size:11px}
+.voyage .meta i,.voyage .srow i{width:8px;height:8px;border-radius:50%;flex:none}
+.voyage .meta span:first-of-type{font-weight:700;letter-spacing:.04em}
+.voyage .meta .d{margin-left:auto;color:var(--v-soft)}
+.voyage .title{font-size:15px;line-height:1.3;font-weight:600}
+.voyage .state{font-size:12px;color:var(--v-soft)}
+.voyage .skills{gap:9px}
+.voyage .srow{display:flex;align-items:center;gap:8px;font-size:13px}
+.voyage .srow .sn{width:44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voyage .srow .sp{min-width:38px;text-align:right;font-size:11px;color:var(--v-soft)}
+.voyage .bar{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--v-soft)}
+.voyage .track{flex:1;height:4px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.voyage .track div{height:100%;border-radius:9px}
+.voyage .bar span{min-width:30px;text-align:right}
+.voyage .empty,.voyage .none{font-size:15px;color:var(--v-soft);padding:14px;border-radius:18px;margin:0}
+.voyage nav{margin-top:10px;display:flex;align-items:center;gap:6px}
+.voyage #v-ticks{flex:1;display:flex;justify-content:space-around}
+.voyage #v-ticks button{width:28px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center}
+.voyage #v-ticks span{width:3px;height:10px;border-radius:9px;background:rgba(255,255,255,.22);transition:height .3s,background .3s,box-shadow .3s}
+.voyage #v-ticks .past span{background:rgba(212,175,106,.55)}
+.voyage #v-ticks [aria-current=true] span{height:22px;background:var(--v-gold);box-shadow:0 0 10px var(--v-gold)}
+.voyage .press{transition:transform .15s ease}.voyage .press:active{transform:scale(.94)}
+.voyage button:disabled{opacity:.35;cursor:default}
+.voyage #v-weekBtn{margin-top:8px;width:100%;min-height:50px;padding:0 16px;border-radius:16px;border-color:rgba(212,175,106,.35);display:flex;align-items:center;gap:10px}
+.voyage #v-weekBtn .dot{width:8px;height:8px;border-radius:50%;background:var(--v-gold);box-shadow:0 0 10px var(--v-gold)}
+.voyage #v-weekBtn strong{flex:1;text-align:left;font-size:15px;font-weight:600}
+.voyage #v-weekBtn small{font-size:13px;color:var(--v-soft)}
+.voyage .sheet{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:460px;max-height:75vh;overflow:auto;margin:0 auto;padding:16px 14px 12px;border-radius:24px;background:rgba(12,15,18,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(212,175,106,.3);box-shadow:0 -20px 60px rgba(0,0,0,.6);transform:translateY(130%);transition:transform .5s cubic-bezier(.2,.9,.2,1);visibility:hidden}
+.voyage .sheet.open{transform:none;visibility:visible}
+.voyage .shead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
+.voyage .shead h3{margin:0;font-size:18px}
+.voyage .act{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px;background:none;border:0;border-radius:12px;text-align:left}
+.voyage .box{width:24px;height:24px;flex:none;border-radius:8px;border:2px solid #4A525A;display:flex;align-items:center;justify-content:center;transition:background .25s,border-color .25s,box-shadow .25s}
+.voyage .box svg{opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.voyage .act[aria-pressed=true] .box{background:var(--v-gold);border-color:var(--v-gold);box-shadow:0 0 14px var(--v-gold)}
+.voyage .act[aria-pressed=true] .box svg{opacity:1;transform:none}
+.voyage .act .t{flex:1;font-size:15px;line-height:1.3;transition:color .25s}
+.voyage .act[aria-pressed=true] .t{color:var(--v-muted);text-decoration:line-through}
+.voyage #v-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 2px 6px}
+.voyage #v-grid button{min-height:84px;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;text-align:left}
+.voyage #v-grid button[aria-current=true]{border-color:var(--v-gold)}
+.voyage #v-grid b{font-size:14px}
+.voyage #v-grid small{font-size:12px;line-height:1.3;color:var(--v-soft)}
+.voyage #v-grid .track{width:100%;flex:none}
+.voyage #v-intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;animation:v-intro 3.2s ease forwards}
+.voyage #v-intro strong{font-size:clamp(84px,24vw,160px);line-height:1;font-weight:900;letter-spacing:-.06em}
+.voyage #v-intro span{font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--v-gold)}
+@keyframes v-intro{0%{opacity:0;transform:scale(.9);filter:blur(10px)}18%{opacity:1;transform:none;filter:none}62%{opacity:1}100%{opacity:0;transform:scale(1.25);filter:blur(12px);visibility:hidden}}
+.voyage [hidden]{display:none!important}
+@media (min-width:900px){.voyage #v-num{top:30%}}
+@media (prefers-reduced-motion:reduce){.voyage .fx,.voyage .sheet,.voyage #v-ticks span,.voyage .box,.voyage .box svg,.voyage #v-ui{transition:none}.voyage #v-intro{display:none}}

@@ -314,7 +314,7 @@ Le libellé de chaque règle se termine par « (norme partielle) ». La détecti
 **Files :**
 - Create : `correcteur/sandbox.mjs`, `correcteur/sandbox.test.mjs`, `vitest.correcteur.config.ts`
 - Modify : `package.json` (scripts `"correcteur": "node correcteur/server.mjs"` et `"test:correcteur": "vitest run --config vitest.correcteur.config.ts"`)
-- `vite.config.ts` : la section `test.exclude` ajoute `correcteur/**` et `**/*.correcteur.test.ts`, en gardant les exclusions par défaut de Vitest.
+- `vitest.config.ts` : la section `test.exclude` ajoute `correcteur/**` et `**/*.correcteur.test.ts`, en gardant les exclusions par défaut de Vitest.
 
 **Interfaces :**
 - Produces :
@@ -590,7 +590,7 @@ export function listAssessments / getAssessmentWithVersion / listRuns(assessment
 ```
 
 **`runAttempt`, dans l'ordre :**
-1. Si `maxAttempts` est atteint, lever `Error('Nombre maximal de tentatives atteint')` avant toute écriture.
+1. Avant toute écriture : si `maxAttempts` est atteint, lever `Error('Nombre maximal de tentatives atteint')` ; si une épreuve de `prerequisiteAssessmentIds` n'a aucun run `REUSSIE`, lever `Error('Prérequis non réussi : <titre>')`.
 2. Écrire `Submission`.
 3. Écrire un run `EN_COURS`.
 4. Appeler `evaluate`.
@@ -613,6 +613,7 @@ export function listAssessments / getAssessmentWithVersion / listRuns(assessment
 - `erreur moteur → run ERREUR_MOTEUR, score null, attemptsUsed inchangé, aucun historique` ;
 - `invalide → SOUMISSION_INVALIDE, problems rempli` ;
 - `maxAttempts 1 atteint → throw, aucune écriture` ;
+- `prérequis non réussi → throw, aucune écriture` ;
 - `nouvelle tentative après correction → 2 runs, le premier inchangé` (deep equal avant/après) ;
 - `recoverInterruptedRuns → EN_COURS devient ERREUR_MOTEUR 'interrompue'` (Review Focus 5) ;
 - `persistance : fermer puis rouvrir la base (db.close(); createDb(même nom).open()) → runs, historique et preuves intacts` ;
@@ -730,7 +731,7 @@ export function listAssessments / getAssessmentWithVersion / listRuns(assessment
   - Langages : `CodeEditor`, un `textarea` monospace avec numéros de ligne et un onglet par `expectedFiles`, plus l'import de fichiers (`input type=file`, lu en texte). Théorie : `TheoryForm`.
   - Le bouton « Soumettre » est désactivé pendant l'exécution.
   - Les étapes réelles (`onStage`) s'affichent : « Vérification… / Envoi au correcteur… / Exécution des tests… / Calcul de la note… ». À la fin, on navigue vers le rapport.
-  - Les tentatives restantes sont affichées si `maxAttempts` n'est pas null.
+  - Les tentatives restantes sont affichées si `maxAttempts` n'est pas null. Si un prérequis n'est pas réussi : « Prérequis : réussir <titre> », et Soumettre est désactivé.
   - Le brouillon est gardé dans `sessionStorage` par épreuve.
 - **Rapport :**
   - En-tête : épreuve, compétence, date, durée et note `final/100`. Statut : Réussie, Échouée, Soumission invalide (avec les problèmes) ou « Erreur du moteur — cette tentative ne compte pas » (avec le message).
@@ -788,7 +789,7 @@ export function listAssessments / getAssessmentWithVersion / listRuns(assessment
 - `après une réussite injectée → compétence en En pratique` ;
 - `Tester la connexion : isolation false → message « exécution de code bloquée »` ;
 - `terminer une tâche liée ne modifie pas competencyHistory` ;
-- `vue d'ensemble affiche 0 / 8`.
+- `vue d'ensemble affiche 0 / 7`.
 
 **Steps :**
 - [ ] **Steps :** tests → échec → implémentation → `npm test` passe → commit `interface : profil, correcteur, vue d'ensemble, tâches`.

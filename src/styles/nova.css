@@ -678,3 +678,109 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ---------- Dashboard (repris de NOVA : kpi-*, panel-*, list-row, dashboard-columns) ---------- */
+.kpi-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+  display: grid;
+}
+.kpi-cell {
+  text-align: left;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition: transform 0.25s var(--ease);
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px;
+  display: flex;
+}
+.kpi-cell:hover {
+  transform: translateY(-2px);
+}
+.kpi-cell:first-child {
+  background: var(--accent-action);
+  color: var(--accent-action-fg);
+}
+.kpi-cell:first-child .kpi-label,
+.kpi-cell:first-child .kpi-meta {
+  color: var(--accent-action-2);
+}
+.kpi-label {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.kpi-value {
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.kpi-meta {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.dashboard-columns {
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: 14px;
+  display: grid;
+}
+.dashboard-primary-col {
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  display: flex;
+}
+.panel {
+  background: var(--card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+.panel-header {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  display: flex;
+}
+.panel-title {
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.panel-subtitle {
+  color: var(--ink-3);
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+.kpi-value.is-ok { color: var(--ok); }
+.kpi-value.is-alert { color: var(--alert); }
+.kpi-meta.is-warn { color: var(--warn); font-weight: 600; }
+.kpi-meta.is-alert { color: var(--alert); font-weight: 600; }
+
+/* Utilitaires propres au Dashboard (même langage visuel) */
+.dash-list { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.dash-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 10px 14px; border-radius: var(--r-md); background: var(--chip); font-size: 14px;
+}
+.dash-row > label { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dash-row-meta { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.dash-quick { display: flex; gap: 8px; margin-top: 12px; }
+.dash-quick .nova-input { flex: 1; min-width: 0; }
+@media (width<=1100px) {
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width<=900px) {
+  .dashboard-columns { grid-template-columns: 1fr; }
+}
+@media (width<=520px) {
+  .kpi-strip { grid-template-columns: 1fr; }
+}

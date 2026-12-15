@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { db } from '@/db/db'
 import { seedIfEmpty } from '@/seed/seed'
 import AppShell from '@/shell/AppShell'
+import Dashboard from '@/pages/dashboard/Dashboard'
 
 function Placeholder({ title }: { title: string }) {
   return <h1 className="nova-page-title">{title}</h1>
@@ -38,7 +39,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppShell />}>
-          <Route path="/" element={<Placeholder title="Vue d'ensemble" />} />
+          <Route path="/" element={<Dashboard />} />
           <Route path="/taches" element={<Placeholder title="Tâches" />} />
           <Route path="/roadmap" element={<Placeholder title="Roadmap" />} />
           <Route path="/parametres" element={<Placeholder title="Paramètres" />} />

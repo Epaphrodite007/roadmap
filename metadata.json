@@ -1,6 +1,0 @@
-{
-  "name": "Roadmap 2027",
-  "description": "Application personnelle de planification et de pilotage pour la préparation du stage informatique 2027.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

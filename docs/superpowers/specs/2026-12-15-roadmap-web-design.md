@@ -26,7 +26,7 @@ Le site remplace l'app Android. Claude le construit, Epaphrodite l'utilise chaqu
 - **Les 9 modules :** Dashboard, Tâches, Calendrier, Learning Roadmap, Project Lab, Internship Tracker, Analytics, Assistant IA, Paramètres.
 - **Données préchargées :** le parcours complet d'Epaphrodite est chargé dès la création, avec de vraies relations entre ses éléments (§8).
 - **Même données partout :** les données sont synchronisées entre tous ses appareils. Le site fonctionne hors ligne et synchronise au retour du réseau.
-- **Ouverture depuis n'importe quel navigateur :** à l'adresse publique, et installable comme une application (PWA).
+- **Ouverture depuis n'importe quel navigateur :** à son adresse, et installable comme une application (PWA).
 - **Sauvegarde :** export, import et restauration en JSON, plus l'import des sauvegardes de l'app Android.
 - **Design :** le design system réel de NOVA, avec la police Inter et des thèmes clair, sombre et gris-bleu.
 - **IA :** l'IA locale via Ollama, avec un assistant qui exploite tout le parcours (§10).
@@ -48,12 +48,15 @@ Le site remplace l'app Android. Claude le construit, Epaphrodite l'utilise chaqu
 
 ## 3. Contraintes
 
-- **Adresse unique :** `https://epaphrodite007.github.io/roadmap/`, publiée par GitHub Actions à chaque push sur `main`.
+- **Confidentialité (choix d'Epaphrodite, 15/12) :** le repo `roadmap` passe en **privé**, et le site est publié depuis ce repo privé par **Vercel** (plan Hobby gratuit). Rien de personnel n'est public : ni le code, ni les données de départ, ni les documents. *(Vercel plutôt que Cloudflare Pages : appel de Claude, outillage disponible.)*
+  - Avant tout push contenant des données personnelles, le repo doit être privé. C'est Epaphrodite qui le passe en privé, ou Claude avec son accord explicite au moment de le faire.
+  - Epaphrodite connecte lui-même son compte GitHub à Vercel.
+- **Adresse unique :** l'adresse Vercel de production (par exemple `https://roadmap-2027.vercel.app`, nom exact à la création), publiée à chaque push sur `main`. Elle peut changer sans perte de données, puisque les données sont dans Supabase.
   - Le site est une PWA (vite-plugin-pwa).
   - `npm run dev` ne sert qu'au développement, avec une base locale séparée et un projet de synchronisation de test, jamais la vraie base.
 - **Site statique :** il n'y a pas de serveur à nous. La synchronisation passe par un service géré (§4).
 - **Ollama** tourne sur le PC (`http://localhost:11434`).
-  - Il doit autoriser l'origine du site : `OLLAMA_ORIGINS=https://epaphrodite007.github.io`. Le site explique ce réglage quand la connexion échoue.
+  - Il doit autoriser l'origine du site : `OLLAMA_ORIGINS=<adresse Vercel>`. Le site explique ce réglage quand la connexion échoue.
   - Sur téléphone, l'assistant est indisponible, mais le reste fonctionne.
   - L'appel d'une page HTTPS vers `http://localhost` est à vérifier au début de l'étape 3 (Private Network Access de Chrome). **Si le navigateur le bloque,** l'assistant s'utilise depuis une copie du site servie en local sur le PC (`npm run preview`, adresse fixe). Grâce à la synchronisation, cette copie partage les mêmes données. *(Appel de Claude.)*
 - **Langue et dates :** l'interface est en français, la semaine commence le lundi, et le fuseau horaire est celui de l'appareil.
@@ -73,16 +76,16 @@ Le site remplace l'app Android. Claude le construit, Epaphrodite l'utilise chaqu
 
 | | Approche | Pour | Contre |
 |---|---|---|---|
-| **S1 (recommandée, en attente de confirmation)** | Supabase : PostgreSQL géré, connexion par email et mot de passe, règles d'accès par ligne | Vraie base protégée par un compte, gratuite pour cet usage, et PostgreSQL fait partie du programme d'Epaphrodite | Il doit créer un compte Supabase ; le projet gratuit est mis en pause après 7 jours sans usage |
+| **S1 (retenue, confirmée le 15/12)** | Supabase : PostgreSQL géré, connexion par email et mot de passe, règles d'accès par ligne | Vraie base protégée par un compte, gratuite pour cet usage, et PostgreSQL fait partie du programme d'Epaphrodite | Il doit créer un compte Supabase ; le projet gratuit est mis en pause après 7 jours sans usage |
 | S2 | Un fichier JSON dans un repo GitHub privé, via l'API et un jeton | Aucun nouveau service, historique complet | Jeton à saisir sur chaque appareil, fusion moins fine, limites de l'API |
 | S3 | Son propre serveur (Express + PostgreSQL, comme NOVA) | Contrôle total | Hébergement et maintenance |
 
-La conception isole la synchronisation derrière une interface `SyncBackend`. Le choix S1, S2 ou S3 ne change que cet adaptateur. **Epaphrodite doit confirmer S1 avant l'étape 1b.**
+La conception isole la synchronisation derrière une interface `SyncBackend`. Epaphrodite a choisi **S1 (Supabase)**. Il crée lui-même le compte et le projet Supabase, en suivant le guide de Claude. Claude écrit le schéma SQL, les règles RLS et l'adaptateur.
 
 ## 5. Choix techniques
 
 - **Framework :** React 19, Vite, TypeScript (strict), Tailwind CSS 4. C'est la stack de NOVA.
-- **Routage :** React Router (`/`, `/taches`, `/calendrier`, `/roadmap`, `/projets`, `/stage`, `/analytics`, `/assistant`, `/parametres`). C'est un routage par hash (`#/…`) pour fonctionner sur GitHub Pages sans configuration serveur.
+- **Routage :** React Router (`/`, `/taches`, `/calendrier`, `/roadmap`, `/projets`, `/stage`, `/analytics`, `/assistant`, `/parametres`), avec des URL normales. Vercel renvoie toutes les routes vers `index.html`.
 - **Données locales :** Dexie (IndexedDB) avec `useLiveQuery`. Toute la logique métier passe par une couche `repository`. Les composants n'accèdent jamais directement à Dexie.
 - **Validation :** Zod pour les formulaires, l'import et les données reçues de la synchronisation.
 - **Autres outils :** date-fns (locale `fr`), lucide-react, Recharts (étape 3), Vitest et Testing Library.
@@ -275,7 +278,7 @@ Le contenu détaillé est rédigé dans `docs/contenu-initial.md`. Une fois relu
 Chaque étape est livrée utilisable, testée et publiée.
 
 1. **Socle :**
-   - **1a :** projet Vite + TS + Tailwind et suppression de l'app Android ; design NOVA (tokens, thèmes, coquille) ; base Dexie, repository et modèle complet ; préchargement à partir de `contenu-initial.md` relu ; Dashboard ; Learning Roadmap ; Tâches (avec reports et générateur de la semaine) ; Paramètres avec export et import (y compris Android) ; PWA et GitHub Pages.
+   - **1a :** projet Vite + TS + Tailwind et suppression de l'app Android ; design NOVA (tokens, thèmes, coquille) ; base Dexie, repository et modèle complet ; préchargement à partir de `contenu-initial.md` relu ; Dashboard ; Learning Roadmap ; Tâches (avec reports et générateur de la semaine) ; Paramètres avec export et import (y compris Android) ; PWA et publication sur Vercel.
    - **1b :** connexion et synchronisation (S1 confirmé), indicateur, journal des conflits.
 2. **Organisation :** Calendrier et créneaux, Project Lab, Internship Tracker, ajout rapide global, rappels.
 3. **Pilotage :** sessions et chronomètre, Analytics, bilans, Assistant IA (Ollama) avec contexte complet et actions à valider.

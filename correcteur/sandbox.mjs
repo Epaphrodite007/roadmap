@@ -1,0 +1,257 @@
+// Isolation de chaque exécution : systemd-run (scope utilisateur limité)
+// → prlimit (CPU, taille de fichier, core) → bwrap (sans réseau, sans $HOME,
+// /usr en lecture seule, seul le répertoire de travail monté).
+// Aucune dépendance : modules intégrés de Node seulement.
+import { spawn } from 'node:child_process'
+import { constants as fsConstants } from 'node:fs'
+import { access, mkdtemp, rm } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+/** Nom d'un signal à partir de son numéro (ex. 9 → 'SIGKILL'), ou null. */
+function nomSignal(numero) {
+  for (const [nom, n] of Object.entries(os.constants.signals)) {
+    if (n === numero) return nom
+  }
+  return null
+}
+
+/**
+ * Environnement minimal de systemd-run : de quoi joindre le gestionnaire
+ * systemd de l'utilisateur. bwrap --clearenv vide de toute façon le reste.
+ */
+function envLanceur() {
+  const env = { PATH: process.env.PATH ?? '/usr/bin:/bin' }
+  for (const nom of ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS']) {
+    if (process.env[nom]) env[nom] = process.env[nom]
+  }
+  return env
+}
+
+/** Construit la ligne de commande complète, dans l'ordre imposé. */
+function construireCommande({ workdir, argv, cpuSeconds, memoryMax, tasksMax, fsizeBytes, readOnlyWorkdir }) {
+  return [
+    'systemd-run', '--user', '--scope', '-q', '--collect',
+    '-p', `TasksMax=${tasksMax}`,
+    '-p', `MemoryMax=${memoryMax}`,
+    '-p', 'MemorySwapMax=0',
+    '--',
+    'prlimit', `--cpu=${cpuSeconds}`, `--fsize=${fsizeBytes}`, '--core=0', '--',
+    'bwrap',
+    '--unshare-all', '--die-with-parent', '--new-session', '--clearenv',
+    '--setenv', 'PATH', '/usr/bin:/bin',
+    '--setenv', 'HOME', '/work',
+    '--setenv', 'LANG', 'C.UTF-8',
+    '--ro-bind', '/usr', '/usr',
+    '--symlink', 'usr/lib', '/lib',
+    '--symlink', 'usr/lib64', '/lib64',
+    '--symlink', 'usr/bin', '/bin',
+    '--proc', '/proc',
+    '--dev', '/dev',
+    '--tmpfs', '/tmp',
+    readOnlyWorkdir ? '--ro-bind' : '--bind', workdir, '/work',
+    '--chdir', '/work',
+    '--',
+    ...argv,
+  ]
+}
+
+/** Accumule un flux jusqu'à `limite` octets ; l'excédent est lu puis jeté. */
+function collecteur(limite) {
+  const morceaux = []
+  let taille = 0
+  let tronque = false
+  return {
+    ajouter(buf) {
+      if (taille >= limite) {
+        tronque = true
+        return
+      }
+      const reste = limite - taille
+      if (buf.length > reste) {
+        morceaux.push(buf.subarray(0, reste))
+        taille = limite
+        tronque = true
+      } else {
+        morceaux.push(buf)
+        taille += buf.length
+      }
+    },
+    get tronque() {
+      return tronque
+    },
+    texte() {
+      return Buffer.concat(morceaux, taille).toString('utf8')
+    },
+  }
+}
+
+/**
+ * Exécute `argv` dans la sandbox, avec `workdir` monté sur /work.
+ *
+ * Code de sortie : bwrap renvoie 128 + n quand le programme isolé meurt du
+ * signal n. Dans ce cas, `exitCode` garde la valeur brute et `signal` reçoit
+ * le nom décodé (ex. 152 → 'SIGXCPU'). Si c'est la chaîne elle-même qui est
+ * tuée (minuteur horloge, arrêt du scope après un OOM), `exitCode` vaut null.
+ */
+export async function runSandboxed({
+  workdir,
+  argv,
+  stdin = '',
+  cpuSeconds = 5,
+  wallMs = 10000,
+  memoryMax = '256M',
+  tasksMax = 64,
+  fsizeBytes = 10485760,
+  outputLimit = 65536,
+  readOnlyWorkdir = false,
+}) {
+  if (typeof workdir !== 'string' || !path.isAbsolute(workdir)) {
+    throw new Error('Sandbox : le répertoire de travail doit être un chemin absolu')
+  }
+  if (!Array.isArray(argv) || argv.length === 0 || !argv.every((a) => typeof a === 'string')) {
+    throw new Error('Sandbox : la commande à exécuter est vide ou invalide')
+  }
+
+  const [cmd, ...args] = construireCommande({
+    workdir, argv, cpuSeconds, memoryMax, tasksMax, fsizeBytes, readOnlyWorkdir,
+  })
+  const debut = Date.now()
+
+  return new Promise((resolve, reject) => {
+    // detached : le processus devient chef d'un groupe, que le minuteur tue en entier.
+    const enfant = spawn(cmd, args, {
+      detached: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: envLanceur(),
+    })
+    const sortie = collecteur(outputLimit)
+    const erreur = collecteur(outputLimit)
+    let timedOut = false
+    let fini = false
+
+    const tuerGroupe = () => {
+      try {
+        process.kill(-enfant.pid, 'SIGKILL')
+      } catch {
+        // Groupe déjà terminé.
+      }
+    }
+
+    const minuteur = setTimeout(() => {
+      timedOut = true
+      tuerGroupe()
+    }, wallMs)
+
+    enfant.stdout.on('data', (b) => sortie.ajouter(b))
+    enfant.stderr.on('data', (b) => erreur.ajouter(b))
+    // Le programme peut ne pas lire son entrée : EPIPE n'est pas une erreur moteur.
+    enfant.stdin.on('error', () => {})
+    enfant.stdin.end(stdin)
+
+    enfant.on('error', (err) => {
+      if (fini) return
+      fini = true
+      clearTimeout(minuteur)
+      tuerGroupe()
+      reject(new Error(`Sandbox : lancement impossible (${err.code ?? err.message})`))
+    })
+
+    enfant.on('close', (code, signal) => {
+      if (fini) return
+      fini = true
+      clearTimeout(minuteur)
+      let signalFinal = signal ?? null
+      if (signalFinal === null && typeof code === 'number' && code > 128 && code < 128 + 65) {
+        signalFinal = nomSignal(code - 128)
+      }
+      resolve({
+        exitCode: code ?? null,
+        signal: signalFinal,
+        stdout: sortie.texte(),
+        stderr: erreur.texte(),
+        timedOut,
+        truncated: sortie.tronque || erreur.tronque,
+        durationMs: Date.now() - debut,
+      })
+    })
+  })
+}
+
+/** Crée un répertoire temporaire neuf, appelle fn(dir), puis le supprime dans tous les cas. */
+export async function withTempDir(fn) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'roadmap-run-'))
+  try {
+    return await fn(dir)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+// Script de l'auto-test : argv[1] = $HOME réel de l'hôte.
+const SCRIPT_AUTO_TEST = [
+  'import os, socket, sys',
+  'try:',
+  "    socket.create_connection(('1.1.1.1', 53), 1).close()",
+  "    print('reseau=ouvert')",
+  'except OSError:',
+  "    print('reseau=coupe')",
+  "print('home=' + ('present' if os.path.exists(sys.argv[1]) else 'absent'))",
+  "print('passwd=' + ('present' if os.path.exists('/etc/passwd') else 'absent'))",
+].join('\n')
+
+/**
+ * Auto-test réel de l'isolation : lance `echo ok` et un script Python dans la
+ * sandbox, puis vérifie réseau coupé, $HOME de l'hôte invisible, /etc/passwd absent.
+ */
+export async function selfTest() {
+  const details = []
+  const verifier = (libelle, ok) => {
+    details.push(`${libelle} : ${ok ? 'ok' : 'échec'}`)
+    return ok
+  }
+  try {
+    return await withTempDir(async (workdir) => {
+      const echo = await runSandboxed({ workdir, argv: ['echo', 'ok'] })
+      const echoOk = verifier('Exécution de « echo ok »', echo.exitCode === 0 && echo.stdout === 'ok\n')
+
+      const r = await runSandboxed({
+        workdir,
+        argv: ['python3', '-I', '-c', SCRIPT_AUTO_TEST, os.homedir()],
+      })
+      const lignes = r.exitCode === 0 ? r.stdout.split('\n') : []
+      const reseauOk = verifier('Réseau coupé (TCP vers 1.1.1.1:53 refusé)', lignes.includes('reseau=coupe'))
+      const homeOk = verifier(`Répertoire personnel de l'hôte invisible (${os.homedir()})`, lignes.includes('home=absent'))
+      const passwdOk = verifier('/etc/passwd absent', lignes.includes('passwd=absent'))
+      if (r.exitCode !== 0) {
+        details.push(`Script d'auto-test en erreur (code ${r.exitCode}) : ${r.stderr.trim().slice(0, 500)}`)
+      }
+      return { isolation: echoOk && reseauOk && homeOk && passwdOk, details }
+    })
+  } catch (err) {
+    details.push(`Auto-test impossible : ${err.message}`)
+    return { isolation: false, details }
+  }
+}
+
+/** Vrai si `nom` est un exécutable trouvé dans le PATH. */
+async function executableDisponible(nom) {
+  for (const dir of (process.env.PATH ?? '/usr/bin:/bin').split(':')) {
+    if (!dir) continue
+    try {
+      await access(path.join(dir, nom), fsConstants.X_OK)
+      return true
+    } catch {
+      // Essayer le dossier suivant.
+    }
+  }
+  return false
+}
+
+/** Calculé une seule fois : outils présents et auto-test d'isolation réussi. */
+export const HAS_SANDBOX = (async () => {
+  for (const outil of ['bwrap', 'systemd-run', 'prlimit']) {
+    if (!(await executableDisponible(outil))) return false
+  }
+  return (await selfTest()).isolation
+})().catch(() => false)

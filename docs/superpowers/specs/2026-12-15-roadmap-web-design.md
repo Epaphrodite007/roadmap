@@ -1,237 +1,289 @@
-# Roadmap 2027 — version site web : document de conception
+# Roadmap 2027 — version site web : document de conception (v2)
 
 Date : 15 décembre 2026 · Branche : `feat/site-web`
 
+**Références d'Epaphrodite :**
+- `docs/presentation-roadmap-2027.md` : les modules et le fonctionnement attendu.
+- `docs/parcours-precharge.md` : son profil, son programme, sa feuille de route et les données à précharger.
+- `docs/contenu-initial.md` : le contenu concret à précharger, rédigé par Claude à partir du parcours, **à relire par Epaphrodite**.
+
+**Changements de la v2 par rapport à la v1 :**
+- Synchronisation entre appareils (§4, §7). Epaphrodite l'a demandée explicitement le 15/12 (« les mêmes données sur tous les appareils »). Elle remplace la phrase de la présentation selon laquelle la synchronisation n'était pas une exigence initiale.
+- Données initiales reprises du parcours (§8).
+- Modèle de données enrichi : niveaux de maîtrise, leçons, dépendances, phases, reports de tâches (§7).
+
 ## 1. Intention
 
-Roadmap 2027 est le centre de pilotage personnel d'Epaphrodite. Il sert à apprendre, à mener des projets informatiques et à décrocher un stage en France à partir de juin 2027. Une seule personne l'utilise, au quotidien.
+Roadmap 2027 est le centre de pilotage personnel d'Epaphrodite. Il est étudiant en 2e année de droit (FADESP, Université d'Abomey-Calavi) et à Epitech Bénin. Il vise un **stage informatique en France** qui commence en juin 2027, dure au moins 4 mois (5 de préférence) et se termine au plus tard en décembre 2027. Les candidatures commencent en février 2027.
 
-Aujourd'hui, l'app existe en Android natif (Kotlin, Jetpack Compose, Room). Elle est remplacée par un **site web**, construit par Claude et utilisé par Epaphrodite. La présentation du projet, enregistrée dans `docs/presentation-roadmap-2027.md`, reste la référence fonctionnelle module par module. Quand elle ne précise pas un comportement, on se réfère au code Android. Ce document fixe la façon de la réaliser.
+Le site remplace l'app Android. Claude le construit, Epaphrodite l'utilise chaque jour depuis **n'importe quel navigateur et n'importe quel appareil, avec les mêmes données partout**.
 
-Le critère de réussite : Epaphrodite ouvre le site chaque jour, y voit quoi faire, coche ce qu'il a fait, et voit sa préparation 2027 avancer. Le produit doit être fiable et réellement utile plutôt qu'impressionnant mais creux.
+**Critère de réussite :** à la première ouverture, Epaphrodite voit déjà son parcours réel. Il sait quoi apprendre aujourd'hui, pourquoi, comment le travailler et ce que ça apporte à son objectif de stage. Ensuite, il coche des réalisations concrètes et voit sa préparation avancer. Ce n'est pas une coquille vide.
 
 ## 2. Objectifs, non-objectifs, anti-objectifs
 
 **Objectifs**
-- Couvrir les 9 modules de la présentation : Dashboard, Tâches, Calendrier, Learning Roadmap, Project Lab, Internship Tracker, Analytics, Assistant IA, Paramètres.
-- Local-first : toutes les données restent dans le navigateur, sans compte ni serveur, et le site fonctionne hors ligne.
-- Export, import, sauvegarde et restauration en JSON, plus l'import des sauvegardes de l'app Android (Epaphrodite y a de vraies données).
-- Accès quotidien sans rien lancer : le site est publié sur GitHub Pages et installable comme une application (PWA).
-- Le design system réel de NOVA, avec un thème clair et un thème sombre.
-- Une IA locale via Ollama, avec détection de disponibilité et des erreurs gérées proprement.
-- Une distinction nette entre Epitech, l'apprentissage perso, les projets, les candidatures, les entretiens et le personnel.
+- **Les 9 modules :** Dashboard, Tâches, Calendrier, Learning Roadmap, Project Lab, Internship Tracker, Analytics, Assistant IA, Paramètres.
+- **Données préchargées :** le parcours complet d'Epaphrodite est chargé dès la création, avec de vraies relations entre ses éléments (§8).
+- **Même données partout :** les données sont synchronisées entre tous ses appareils. Le site fonctionne hors ligne et synchronise au retour du réseau.
+- **Ouverture depuis n'importe quel navigateur :** à l'adresse publique, et installable comme une application (PWA).
+- **Sauvegarde :** export, import et restauration en JSON, plus l'import des sauvegardes de l'app Android.
+- **Design :** le design system réel de NOVA, avec la police Inter et des thèmes clair, sombre et gris-bleu.
+- **IA :** l'IA locale via Ollama, avec un assistant qui exploite tout le parcours (§10).
+- **Catégories :** une séparation nette entre Epitech, l'apprentissage perso, les projets, les candidatures, les entretiens et le personnel.
 
 **Non-objectifs (pour l'instant)**
-- La synchronisation entre appareils, les comptes utilisateur et un serveur distant.
-- Les applications desktop Linux et Windows natives (la PWA installable en tient lieu pour l'instant). L'architecture doit permettre de les emballer plus tard avec Tauri sans réécriture, mais elles ne sont pas livrées dans ce projet.
+- Les applications desktop natives. La PWA, installable sous Linux et Windows depuis Chrome ou Edge (icône, fenêtre dédiée), couvre la demande « Desktop Linux et Windows » pour l'instant. Tauri pourra venir plus tard sans réécriture. *(Appel de Claude.)*
+- Plusieurs utilisateurs ou le partage de données. Il n'y a qu'un seul compte, celui d'Epaphrodite.
+- Le fournisseur d'IA externe. Il est prévu dans l'architecture mais livré plus tard (§10).
 - Le maintien de l'app Android.
 
 **Anti-objectifs (échec même si « ça marche »)**
-- L'IA qui modifie des échéances ou des données importantes sans validation explicite.
-- Des données personnelles envoyées à un service externe sans consentement visible.
-- Une perte de données silencieuse : import qui écrase sans confirmation, ou absence de sauvegarde sans avertissement.
+- L'IA ou la synchronisation qui modifie une échéance ou une donnée importante sans validation explicite.
+- Des données personnelles envoyées à un service d'IA externe sans consentement visible. La synchronisation vers sa propre base n'est pas un service d'IA : elle est choisie explicitement et protégée par son compte.
+- Une perte de données silencieuse : un import qui écrase sans confirmation, un conflit de synchronisation résolu en perdant une modification sans trace, ou une absence de sauvegarde sans avertissement.
+- Des entreprises, offres, candidatures ou entretiens inventés. Une compétence marquée « maîtrisée » sans évaluation.
+- Des centaines de tâches artificielles.
 - Une identité visuelle inventée (par exemple noir + cyan) au lieu de celle de NOVA.
-- Des écrans décoratifs sans fonction réelle, ou des données de démo factices présentées comme réelles.
 
 ## 3. Contraintes
 
-- **Adresse unique :** les données IndexedDB sont liées à l'adresse exacte du site.
-  - L'adresse d'usage réel est **`https://epaphrodite007.github.io/roadmap/`**, publiée par GitHub Actions à chaque push sur `main`.
-  - Le site est une PWA : manifeste et service worker (vite-plugin-pwa), installable et utilisable hors ligne une fois chargé.
-  - `npm run dev` ne sert qu'au développement. Sa base est séparée, et il ne faut pas y saisir de vraies données.
-  - Seul le code est public. Les données ne quittent jamais le navigateur.
-
-- Le site est un frontend uniquement (fichiers statiques), sans backend.
-- Le stockage se fait dans IndexedDB, qui peut être effacé par le navigateur ou par l'utilisateur. D'où la demande de stockage persistant et le rappel d'export (§7).
-- Ollama tourne sur `http://localhost:11434`. Pour qu'un site l'appelle depuis le navigateur, Ollama doit autoriser son origine : `OLLAMA_ORIGINS=https://epaphrodite007.github.io`. Le site doit expliquer ce réglage quand la connexion échoue. Une page HTTPS qui appelle `http://localhost` est acceptée par Chrome et Firefox, car localhost est considéré comme sûr. Le comportement réel est à vérifier au début de l'étape 3, en particulier les contrôles « Private Network Access » de Chrome.
-- La langue de l'interface est le français. Les dates sont au format français, avec la semaine qui commence le lundi.
-- La police est Inter, embarquée dans le site (pas de Google Fonts), pour fonctionner hors ligne.
+- **Adresse unique :** `https://epaphrodite007.github.io/roadmap/`, publiée par GitHub Actions à chaque push sur `main`.
+  - Le site est une PWA (vite-plugin-pwa).
+  - `npm run dev` ne sert qu'au développement, avec une base locale séparée et un projet de synchronisation de test, jamais la vraie base.
+- **Site statique :** il n'y a pas de serveur à nous. La synchronisation passe par un service géré (§4).
+- **Ollama** tourne sur le PC (`http://localhost:11434`).
+  - Il doit autoriser l'origine du site : `OLLAMA_ORIGINS=https://epaphrodite007.github.io`. Le site explique ce réglage quand la connexion échoue.
+  - Sur téléphone, l'assistant est indisponible, mais le reste fonctionne.
+  - L'appel d'une page HTTPS vers `http://localhost` est à vérifier au début de l'étape 3 (Private Network Access de Chrome). **Si le navigateur le bloque,** l'assistant s'utilise depuis une copie du site servie en local sur le PC (`npm run preview`, adresse fixe). Grâce à la synchronisation, cette copie partage les mêmes données. *(Appel de Claude.)*
+- **Langue et dates :** l'interface est en français, la semaine commence le lundi, et le fuseau horaire est celui de l'appareil.
+- **Police :** Inter est embarquée dans le site, pour fonctionner hors ligne.
 
 ## 4. Approches envisagées
 
+**Architecture générale :**
+
 | | Approche | Pour | Contre |
 |---|---|---|---|
-| **A (retenue)** | Site 100 % navigateur : React + Vite + TS, données dans IndexedDB, appel direct à Ollama | Local-first réel, aucun serveur à lancer, marche hors ligne, même stack que NOVA, emballable plus tard en desktop (Tauri) | Données fragiles si le navigateur est vidé (d'où l'export régulier) ; réglage `OLLAMA_ORIGINS` nécessaire |
-| B | Site + petit serveur Node local + SQLite | Données dans un vrai fichier, accès à Ollama sans réglage | Serveur à lancer à chaque usage ; plus de site autonome |
-| C | Repartir du code NOVA (Express + PostgreSQL + comptes) | Design déjà codé | Architecture serveur et comptes, contraire au local-first ; gros travail de retrait |
+| **A (retenue)** | Site 100 % navigateur : React + Vite + TS, données dans IndexedDB | Fonctionne hors ligne, rien à lancer, même stack que NOVA | Les données sont liées au navigateur, d'où la synchronisation ci-dessous |
+| B | Site + serveur Node local + SQLite | Données dans un fichier | Serveur à lancer, pas d'accès multi-appareils |
+| C | Repartir du code NOVA | Design déjà codé | Architecture serveur et comptes à retirer |
 
-Epaphrodite a choisi **A**.
+**Synchronisation** (demandée après le choix de A : « les mêmes données sur tous les appareils ») :
 
-## 5. Choix techniques (appels de Claude, validés avec l'option A)
+| | Approche | Pour | Contre |
+|---|---|---|---|
+| **S1 (recommandée, en attente de confirmation)** | Supabase : PostgreSQL géré, connexion par email et mot de passe, règles d'accès par ligne | Vraie base protégée par un compte, gratuite pour cet usage, et PostgreSQL fait partie du programme d'Epaphrodite | Il doit créer un compte Supabase ; le projet gratuit est mis en pause après 7 jours sans usage |
+| S2 | Un fichier JSON dans un repo GitHub privé, via l'API et un jeton | Aucun nouveau service, historique complet | Jeton à saisir sur chaque appareil, fusion moins fine, limites de l'API |
+| S3 | Son propre serveur (Express + PostgreSQL, comme NOVA) | Contrôle total | Hébergement et maintenance |
 
-- **Framework :** React 19, Vite, TypeScript (strict), Tailwind CSS 4. C'est la stack de NOVA, ce qui permet de reprendre ses tokens et ses classes de composants.
-- **Routage :** React Router, une URL par module (`/`, `/taches`, `/calendrier`, `/roadmap`, `/projets`, `/candidatures`, `/analytics`, `/assistant`, `/parametres`).
-- **Données :** Dexie (au-dessus d'IndexedDB) avec `useLiveQuery`, pour que l'interface se mette à jour seule. Toute la logique métier passe par une couche `repository`. Les composants n'accèdent jamais directement à Dexie. Ce découpage permettra de changer de stockage pour la version desktop.
-- **Validation :** Zod pour les formulaires et l'import JSON.
-- **Dates :** date-fns, avec la locale `fr`.
-- **Icônes :** lucide-react, comme NOVA.
-- **Graphiques (étape 3) :** Recharts, avec les couleurs `--nova-chart-*`.
-- **Tests :** Vitest pour la logique métier, plus Testing Library pour quelques composants clés.
-- **Emplacement :** le site prend la place de l'app Android à la racine du repo `roadmap`. Tous les fichiers Android sont supprimés de l'arbre et restent dans l'historique Git (Gradle, Firebase et Gemini compris). Cela découle de la demande d'Epaphrodite de « changer complètement ».
+La conception isole la synchronisation derrière une interface `SyncBackend`. Le choix S1, S2 ou S3 ne change que cet adaptateur. **Epaphrodite doit confirmer S1 avant l'étape 1b.**
 
-- **Rappels :** uniquement dans l'app, via le badge de la barre du haut et une liste déroulante. Pas de notifications système. *(Appel de Claude.)*
-- **Créneaux :** « Matin Epitech » s'applique du lundi au vendredi, « Soir perso » tous les jours. Les jours sont réglables dans les Paramètres, et un créneau ne crée jamais de conflit à lui seul. Seuls deux événements qui se chevauchent créent un conflit. *(Appel de Claude.)*
+## 5. Choix techniques
+
+- **Framework :** React 19, Vite, TypeScript (strict), Tailwind CSS 4. C'est la stack de NOVA.
+- **Routage :** React Router (`/`, `/taches`, `/calendrier`, `/roadmap`, `/projets`, `/stage`, `/analytics`, `/assistant`, `/parametres`). C'est un routage par hash (`#/…`) pour fonctionner sur GitHub Pages sans configuration serveur.
+- **Données locales :** Dexie (IndexedDB) avec `useLiveQuery`. Toute la logique métier passe par une couche `repository`. Les composants n'accèdent jamais directement à Dexie.
+- **Validation :** Zod pour les formulaires, l'import et les données reçues de la synchronisation.
+- **Autres outils :** date-fns (locale `fr`), lucide-react, Recharts (étape 3), Vitest et Testing Library.
+- **Emplacement :** le site remplace l'app Android à la racine du repo `roadmap`. L'app Android reste dans l'historique Git.
+- **Rappels :** ils s'affichent uniquement dans l'app (badge et liste dans la barre du haut). *(Appel de Claude.)*
 
 ## 6. Design (repris de NOVA)
 
 Source : `~/Project/nova/src/index.css` et `src/utils/themeEngine.ts`, lus le 15/12/2026.
 
-- **Tokens :**
-  - Couleurs, repris tels quels : `--canvas`, `--shell`, `--card`, `--ink`, `--ink-2`, `--ink-3`, `--line`, `--chip`, `--chip-2`, `--ok`, `--warn`, `--alert`.
-  - Rayons : `--r-xl` 28, `--r-lg` 22, `--r-md` 16, `--r-sm` 12.
-  - Ombres `--shadow` et `--pop`, courbe `--ease`.
-  - L'accent est monochrome : l'action principale est `--ink` sur `--on-ink`.
-- **Thèmes :** clair, sombre, et « gris-bleu » (le thème `current` de NOVA, visible sur les captures), plus une option « suivre le système ». Le thème est appliqué avant le rendu pour éviter le flash, comme le `theme-init.js` de NOVA.
+- **Tokens :** les couleurs, les rayons (28 / 22 / 16 / 12), les ombres et la courbe d'animation sont repris tels quels pour les thèmes `light`, `dark` et `current` (gris-bleu). L'accent est monochrome (`--ink` sur `--on-ink`). Il y a aussi une option « suivre le système ». Le thème est appliqué avant le rendu, pour éviter le flash.
 - **Composants :** les équivalents des classes NOVA :
-  - `.nova-card`, `.nova-inset`, `.nova-input` (pilule) ;
-  - `.nova-btn-primary` et `.nova-btn-secondary` (pilules) ;
-  - `.nova-segmented` ;
-  - `.nova-page-title` (32 px, gras 800, interlettrage −0,035 em), `.nova-kicker`, `.nova-section-title`.
+  - `nova-card`, `nova-inset`, `nova-input` (pilule) ;
+  - `nova-btn-primary` et `nova-btn-secondary` (pilules) ;
+  - `nova-segmented` ;
+  - `nova-page-title` (32 px, gras 800), `nova-kicker`, `nova-section-title`.
 - **Structure :**
-  - La coquille `.app-shell` est centrée, d'une largeur maximale de 1600 px, arrondie à 36 px.
-  - La barre latérale fait 240 px. Ses entrées sont en pilule avec l'icône dans un cercle `--chip`, l'entrée active est inversée, et des compteurs apparaissent à droite.
-  - La barre du haut contient le fil d'Ariane « ROADMAP / Page », le sélecteur de thème, les rappels et le bouton « + Ajout ».
-  - Sur mobile, la barre latérale devient un tiroir.
-- **Écart assumé :** NOVA utilise Plus Jakarta Sans. Roadmap 2027 utilise **Inter**, conformément à la présentation. Tout le reste suit NOVA.
-- Les sélecteurs de couleur d'accent de NOVA (violet, océan…) ne sont pas repris. L'interface reste monochrome.
+  - La coquille fait au maximum 1600 px, arrondie à 36 px.
+  - La barre latérale fait 240 px, avec des entrées en pilule, l'icône dans un cercle et des compteurs.
+  - La barre du haut contient le fil d'Ariane « ROADMAP / Page », le thème, les rappels, l'état de synchronisation et le bouton « + Ajout ».
+  - Sur mobile, un tiroir remplace la barre latérale.
+- **Écart assumé :** la police est Inter, pas Plus Jakarta Sans. Les couleurs d'accent alternatives de NOVA ne sont pas reprises.
 
 ## 7. Données
 
-Le modèle reprend celui de l'app Android (`Entities.kt`, `DomainEnums.kt`), qui couvre déjà tous les modules. Les identifiants sont des UUID (chaînes), pour faciliter l'import et l'export. Les dates sont en ISO 8601.
+**Principes :**
+- Les identifiants sont des UUID et les dates sont au format ISO 8601.
+- Chaque enregistrement porte `createdAt`, `updatedAt` et `deletedAt` (la suppression est logique, pour que la synchronisation la propage).
+- Chaque enregistrement préchargé porte aussi `origin` :
+  - `fourni` : l'information vient explicitement d'Epaphrodite ;
+  - `propose` : c'est une estimation ou un contenu pédagogique de Claude ;
+  - `utilisateur` : il a été créé ensuite par Epaphrodite.
+- L'interface affiche une petite marque « proposé » sur ce qui vient de Claude, et tout reste modifiable.
 
 **Tables :**
-- `goals`
-- `skills`
-- `modules`, pour les modules d'apprentissage : leçon lue, exercice validé, durée estimée.
-- `projects`
+- `profile` (une ligne) : prénom, situation (droit FADESP + Epitech Bénin), objectif professionnel.
+- `goals` : titre, description, échéance, horizon (court, moyen, long), objectif prioritaire ou non, phase liée, statut.
+- `phases` : les 6 phases de la feuille de route, avec leurs dates, objectif, priorités ordonnées et résultats attendus.
+- `skills` : un domaine A à J, avec sa priorité (élevée, intermédiaire, complémentaire), son objectif, son **niveau de maîtrise**, son niveau cible, ses critères de maîtrise et sa note d'évaluation.
+- `skillDependencies` : `skillId` dépend de `requiresSkillId`.
+- `modules` : relié à une compétence et à une phase, avec un objectif, les notions à apprendre, une durée estimée, un état, un ordre et un mini-projet optionnel.
+- `lessons` : reliée à un module. Titre, contenu court, ressources (titre et URL officielle), case « vue ».
+- `exercises` : relié à un module. Énoncé, difficulté (1 à 3), règle « Coding Style Epitech v7.1 » pour le C, lien de preuve (repo, gist ou fichier), état.
+- `criteria` : critère de validation, relié à un module ou directement à une compétence (critère de maîtrise). Libellé, état (non atteint ou atteint), date et preuve.
+- `projects` : nature (Epitech, portfolio, à inventorier), objectif, technologies, fonctionnalités, livrables, GitHub, statut. Les projets Epitech ont en plus objectifs pédagogiques, difficultés rencontrées, tests et corrections.
+- `projectSkills` : les compétences mobilisées par un projet.
 - `milestones`
-- `tasks`
+- `tasks` : catégorie, priorité, statut, début, échéance, durée estimée et réelle, liens vers un objectif, une compétence, un module, un exercice ou un projet, semaine cible, et **échéance ferme ou non**.
+- `taskReschedules` : l'historique des reports (ancienne date, nouvelle date, raison, date du report).
 - `subtasks`
-- `events`, pour le calendrier : échéance ferme ou non, rappel, tâche liée.
-- `applications`, pour les candidatures.
-- `interviews`
-- `workSessions`, pour le temps passé.
-- `weeklyReviews`
-- `aiMessages`
-- `settings`, une ligne unique.
+- `weeklyObjectives` : semaine (lundi), libellé, lien vers une compétence ou un projet, statut, charge Epitech déclarée (faible, normale ou forte).
+- `events` : catégorie, début, fin, journée entière, type (jalon, échéance ferme, session suggérée, autre), rappel, tâche liée.
+- `slotTemplates` : les créneaux suggérés (« Matin Epitech » du lundi au vendredi 09:00–12:30, « Soir perso » tous les jours 18:30–21:00). Ce sont des modèles modifiables, pas des événements.
+- `internship` (une ligne) : début souhaité, durées minimale et préférée, fin au plus tard, début des candidatures, pays.
+- `internshipSteps` : les étapes de la démarche (recherche, préparation, suivi, relance, entretien, administratif, départ), avec un statut.
+- `applications`, `interviews` : vides au départ.
+- `workSessions`, `weeklyReviews`, `skillJournal` (le journal des compétences acquises, utile pendant le stage), `aiMessages`, `settings`.
 
-**Énumérations :** elles sont conservées avec leurs libellés français.
-- Catégories : Epitech, Apprentissage personnel, Projets, Candidatures, Entretiens, Personnel.
-- Priorités : Basse, Normale, Haute, Urgente.
-- Statuts de tâche : À faire, En cours, En révision, Terminée.
-- Statuts de projet : Idée, En cours, En pause, Terminé, Publié.
-- Statuts de candidature : les 8 statuts de l'app Android.
+**Niveaux de maîtrise** d'une compétence : À évaluer → Non commencé → En apprentissage → En pratique → À consolider → Maîtrisé.
+- La valeur initiale est « À évaluer », sauf indication contraire d'Epaphrodite.
+- Le niveau est **suggéré** par le site à partir des réalisations :
+  - aucune activité → Non commencé ;
+  - une leçon vue ou un exercice commencé → En apprentissage ;
+  - au moins 1 exercice validé → En pratique ;
+  - au moins 60 % des critères de modules atteints → À consolider.
+- Epaphrodite confirme le niveau d'un clic.
+- **« Maîtrisé » exige que tous les critères de maîtrise de la compétence soient atteints, chacun avec une preuve** (un lien ou une note). Lire des leçons ne fait jamais monter au-delà de « En apprentissage ».
 
-**Contenu initial :** au premier lancement uniquement, la base est remplie avec le contenu de `InitialRoadmapSeed.kt`.
-- Les 2 objectifs : consolidation déc. 2026 – mai 2027, et stage juin 2027.
-- Les 9 compétences, avec leurs modules, exercices et critères de validation.
+**Progression :** elle est calculée à partir des réalisations, pas des leçons lues.
+- Un module = sa part de critères atteints, pondérée par l'état de ses exercices validés.
+- Une compétence = la moyenne de ses modules, pondérée par leur durée estimée.
+- « Préparation 2027 » = une moyenne pondérée des compétences selon leur priorité (élevée ×3, intermédiaire ×2, complémentaire ×1), combinée avec l'avancement des projets portfolio et des étapes de stage. Les pondérations sont des réglages modifiables. *(Appel de Claude.)*
+- Le Dashboard montre aussi l'écart entre la progression **prévue** (d'après les phases) et la progression **réelle**. Ça répond à la question « Suis-je en retard ? ».
 
-Ce n'est pas un contenu de démo : c'est le vrai programme de départ, modifiable ensuite.
-
-**Paramètres :**
-- Le prénom affiché.
-- La date cible du stage (1er juin 2027 par défaut).
-- Les créneaux « Matin Epitech » (09:00–12:30) et « Soir perso » (18:30–21:00).
-- Le thème.
-- L'URL et le modèle Ollama.
-- La date du dernier export.
-
-**Règles de progression :**
-- Une compétence est validée uniquement par ses exercices (critère de l'app Android : « compétences socles validées uniquement par exercices »).
-- Progression d'une compétence = exercices validés ÷ exercices de la compétence.
-- « Préparation 2027 » = exercices validés ÷ total des exercices.
-- Avancement d'un projet = jalons terminés ÷ jalons. Il est saisi à la main s'il n'y a aucun jalon.
+**Synchronisation (adaptateur `SyncBackend`) :**
+- La base locale Dexie reste la source de l'interface, ce qui permet de fonctionner hors ligne.
+- Chaque écriture locale part dans une file d'envoi. Au retour du réseau, les changements sont envoyés puis les changements distants sont récupérés (`updatedAt > dernier point`).
+- **Conflits :** la règle est « dernière modification gagne » enregistrement par enregistrement. Elle a deux exceptions :
+  - Si les deux versions ont modifié une **échéance ferme** ou une date d'échéance, aucune n'est appliquée en silence. Le conflit est mis de côté et affiché pour qu'Epaphrodite choisisse.
+  - Toute version écrasée est conservée dans un journal local de conflits, consultable dans les Paramètres.
+- **Indicateur :** la barre du haut affiche l'état de synchronisation (synchronisé, en attente, hors ligne, erreur).
+- **Connexion et sécurité (avec S1) :**
+  - La première ouverture sur un appareil demande la connexion.
+  - Chaque ligne en base porte `user_id`, et des règles RLS n'autorisent que son propriétaire.
+  - La clé publique (anon) de Supabase est dans le code, ce qui est normal. La clé de service n'y est jamais.
+- **Hors ligne avant connexion :** le site s'ouvre et fonctionne sans connexion au compte. La connexion ne sert qu'à synchroniser. *(Appel de Claude.)*
+- **Identifiants du préchargement :** les éléments préchargés ont des identifiants **fixes et déterministes** (UUID v5 calculé à partir d'une clé stable, par exemple `skill:A`, `module:A3`). Deux appareils préchargés séparément produisent donc les mêmes enregistrements, que la synchronisation fusionne sans doublon. *(Appel de Claude.)*
+- **Premier appareil :** un appareil qui se connecte à une base déjà remplie ne relance pas le préchargement.
 
 **Sauvegarde :**
 - *Export :* un fichier JSON versionné (`{ app, schemaVersion, exportedAt, data }`).
-- *Import :* le fichier est validé avec Zod. Un aperçu indique le nombre d'éléments par type, puis une confirmation explicite remplace les données actuelles. Une sauvegarde automatique de l'état précédent est proposée en téléchargement juste avant.
-- *Protection du stockage :* `navigator.storage.persist()` est demandé au premier lancement.
-- *Rappel :* le Dashboard affiche un rappel si le dernier export date de plus de 7 jours.
+- *Import :* validation, aperçu du nombre d'éléments, confirmation explicite, puis téléchargement automatique de l'état précédent avant le remplacement.
+- *Rappel :* un rappel d'export s'affiche si le dernier export date de plus de 30 jours. Avec la synchronisation, la base distante sert déjà de copie.
 
-**Migrations :** elles passent par les versions de schéma de Dexie. L'import accepte les anciennes versions du format web et les migre.
+**Import Android** (format de `BackupManager.kt` : identifiants numériques, `exportedAtMillis`, clé `learningModules`, énumérations comme `A_FAIRE`) :
+- Les identifiants sont convertis en UUID, les clés étrangères sont reconstruites, les dates sont converties et les énumérations sont traduites.
+- Les **tâches, événements, candidatures, entretiens, projets, jalons, sessions de travail et bilans** sont **ajoutés** aux données existantes, avec `origin = utilisateur`.
+- Les **compétences et modules Android ne sont pas importés**, car le nouveau parcours les remplace. L'aperçu liste les exercices Android déjà validés, pour qu'Epaphrodite reporte ses acquis dans le nouveau programme. *(Appel de Claude, à confirmer.)*
+- Les réglages Android sans équivalent sont ignorés et signalés dans l'aperçu.
+- Les tests utilisent une sauvegarde Android générée selon `BackupManager.kt`.
 
-**Import des sauvegardes Android :** le format est celui de `BackupManager.kt` (`schemaVersion` 1, `exportedAtMillis`, identifiants numériques, clé `learningModules`, noms d'énumérations comme `A_FAIRE`).
-- L'import est détecté automatiquement.
-- Les identifiants numériques sont convertis en UUID, et toutes les clés étrangères sont reconstruites.
-- Les dates en millisecondes sont converties en ISO.
-- Les noms d'énumérations sont convertis vers les valeurs web.
-- Les réglages Android sans équivalent (rôle visé, ville visée, notifications, consentement Gemini) sont ignorés. L'aperçu d'import les signale.
-- Le même aperçu et la même confirmation que l'import normal s'appliquent.
-- Epaphrodite doit d'abord exporter sa sauvegarde depuis l'app Android (Paramètres → Exporter) et la transférer sur son ordinateur.
-- Les tests utilisent une sauvegarde Android générée à partir du code de `BackupManager.kt`.
+## 8. Données initiales (préchargement)
 
-## 8. Modules
+Le contenu détaillé est rédigé dans `docs/contenu-initial.md`. Une fois relu par Epaphrodite, il est transcrit en données TypeScript typées (`src/seed/`). Des tests vérifient l'intégrité :
+- chaque module est relié à une compétence et à une phase ;
+- chaque projet mobilise au moins une compétence ;
+- chaque tâche est reliée à une compétence, un objectif ou un projet, sauf exception justifiée ;
+- toutes les échéances tombent dans la période de leur phase ;
+- aucune compétence n'est préchargée à « Maîtrisé » ;
+- aucune candidature ni aucun entretien n'est préchargé.
 
-Les comportements reprennent ceux de la présentation et de l'app Android.
+**Contenu attendu** (en résumé, issu du parcours) :
+- **Profil et objectif :** le profil, l'objectif prioritaire « Stage informatique en France via Epitech » avec ses contraintes, et des objectifs secondaires par phase.
+- **Feuille de route :** les 6 phases, du 15/12/2026 à décembre 2027, avec leurs jalons dans le calendrier : début et fin de phase, début des candidatures le 01/02/2027, début de stage visé le 01/06/2027, fin au plus tard le 31/12/2027.
+- **Compétences :**
+  - Les 10 domaines A à J, avec leurs priorités telles que fournies.
+  - Les dépendances entre compétences, proposées par Claude (par exemple Backend ← Python + SQL + HTTP ; Cybersécurité ← Linux + Réseaux).
+  - Les modules, leçons et ressources officielles, exercices progressifs, mini-projets et critères. Ils sont proposés par Claude et marqués comme tels.
+  - Le niveau initial est « À évaluer » pour tout. Pour C, Linux et Git, une note précise « exposé via Epitech » ou « travaille sous Ubuntu », sans en déduire un niveau.
+- **Projets :**
+  - Epitech : ORGANIZED et 104neutrinos, à l'état « à vérifier ».
+  - Le projet backend complet (Python, FastAPI, PostgreSQL, authentification, permissions, tests, Docker, documentation), qui est la pièce centrale du portfolio.
+  - Le projet systèmes, réseaux ou cybersécurité, à définir, avec 3 à 4 idées proposées par Claude adaptées à un débutant.
+  - NOVA, QuiVote et ABYSS, « à inventorier ».
+- **Stage :** l'objectif et ses contraintes, et les étapes de recherche, préparation, suivi, relance, entretien, démarches administratives et départ. Aucune entreprise.
+- **Tâches :** uniquement celles des **2 premières semaines**, soit environ 15 à 25 tâches concrètes. Leurs dates sont **relatives à la première ouverture** : la semaine 1 est la semaine de la première ouverture, et les échéances sont décalées d'autant. Les tâches dont les modules appartiennent à une phase déjà terminée sont reportées dans la phase en cours. Les dates des phases et des jalons restent fixes. Les semaines suivantes sont générées au fur et à mesure (§9). *(Appel de Claude.)*
+- **Objectifs de la semaine :** ceux de la semaine en cours et de la suivante.
+
+## 9. Modules
 
 - **Dashboard :**
-  - Salutation avec la date.
-  - Compte à rebours « J-xxx » avant la date cible.
-  - Cartes : Préparation 2027 (%), Planning 7 jours, Tâches actives (et en retard), Candidatures (et entretiens).
-  - Suggestions d'organisation calculées localement, sans IA : tâches en retard, conflits d'horaires entre événements, relances de candidature dues, prochain exercice à faire.
+  - Salutation et objectif prioritaire.
+  - Compte à rebours jusqu'au 01/06/2027.
+  - Phase en cours, avec son objectif et ses résultats attendus.
+  - Préparation 2027, réelle comparée à prévue.
+  - Objectifs de la semaine.
   - Tâches prioritaires du jour, à cocher, avec un ajout rapide.
-  - Prochaines échéances, objectifs actifs, projets en cours, activité récente.
-  - À partir de l'étape 3, une suggestion de l'assistant.
+  - Prochaines échéances et jalons.
+  - Projets actifs.
+  - « Compétences à travailler » : les 3 premières selon la phase, les dépendances satisfaites et le retard.
+  - Suggestions locales : retards, conflits, relances, prochain exercice, export à faire.
+  - L'état de synchronisation.
 - **Tâches :**
-  - Créer, modifier et supprimer, avec confirmation à la suppression.
-  - Champs : priorité, statut, date de début et date limite, durée estimée, catégorie, sous-tâches, liens vers un objectif, un projet ou une compétence.
-  - Vues liste et kanban par statut, filtres par catégorie, statut et priorité.
-  - Une tâche est « en retard » si sa date limite est dépassée et qu'elle n'est pas terminée.
+  - Créer, modifier, supprimer (avec confirmation) et reporter. Un report enregistre l'historique et demande une raison facultative.
+  - Vues liste, kanban et semaine. Filtres par catégorie, statut, priorité, compétence et projet.
+  - **Générateur de la semaine :** chaque lundi, ou sur demande, le site propose les tâches de la semaine. Il part des modules de la phase en cours, des exercices pas encore faits, de révisions espacées (J+3, J+10) des modules terminés et des étapes de stage dues. Il respecte la charge Epitech déclarée : forte → au plus 4 h perso proposées, normale → 8 h, faible → 12 h, valeurs réglables. Il ne propose jamais en double une tâche déjà présente. **Rien n'est créé avant qu'Epaphrodite ait accepté la proposition**, en tout ou en partie. *(Appel de Claude.)*
 - **Calendrier :**
   - Vues jour, semaine et mois.
-  - Les événements sont colorés par catégorie, et les tâches à date limite s'affichent aussi.
-  - Les créneaux Epitech et perso apparaissent en fond.
-  - Deux événements qui se chevauchent sont signalés comme conflit.
+  - Jalons de phase, échéances, sessions.
+  - Les créneaux suggérés en fond, avec un bouton « planifier une session ici ».
+  - Les conflits entre événements sont signalés.
+  - Aucun événement quotidien fixe n'est créé automatiquement.
 - **Learning Roadmap :**
-  - Les compétences avec leur niveau actuel et cible (1 à 5), leurs modules, exercices et critère de validation.
-  - On coche « leçon consultée » et « exercice validé ».
-  - On peut ajouter et modifier des compétences et des modules.
+  - Les compétences par priorité, avec leur niveau, leur progression et leurs dépendances.
+  - Dans une compétence : modules → leçons, ressources, exercices, mini-projet, critères. On coche, on joint une preuve, on confirme le niveau.
+  - On peut ajouter et modifier tous les éléments.
 - **Project Lab :**
-  - Champs d'un projet : objectif, technologies, fonctionnalités, livrables, lien GitHub, statut, jalons, tâches liées, progression.
+  - Les fiches complètes, les compétences mobilisées, les jalons et les tâches liées.
+  - Pour les projets Epitech, les objectifs pédagogiques, les difficultés, les tests, les corrections et les livrables.
+  - Le statut « à vérifier » et « à inventorier ».
 - **Internship Tracker :**
-  - Champs d'une candidature : entreprise, secteur, lieu, poste, lien de l'offre, contact, date de candidature, statut, date de relance, notes, documents envoyés.
-  - Entretiens liés, avec type, date, notes et résultat.
-  - Vue pipeline par statut, et liste des relances à faire.
-- **Analytics (étape 3) :**
-  - Progression par compétence.
-  - Tâches terminées par semaine.
-  - Temps passé par catégorie, à partir des sessions de travail saisies via un chronomètre ou à la main sur une tâche.
-  - Avancement des projets.
-  - Entonnoir des candidatures.
-  - Bilan hebdomadaire : points forts, blocages, focus de la semaine suivante, avec un résumé IA optionnel.
-- **Assistant IA (étape 3) :** voir §9.
-- **Paramètres :**
-  - Thème, prénom, date cible, créneaux.
-  - Configuration de l'IA (URL Ollama, choix du modèle parmi ceux installés, test de connexion).
-  - Export, import, et suppression de toutes les données, avec une double confirmation.
+  - L'objectif et ses contraintes, avec une alerte si une date d'offre rend la fin postérieure à décembre 2027 ou la durée inférieure à 4 mois.
+  - Les étapes de la démarche.
+  - Les candidatures : entreprise, secteur, lieu, poste, lien de l'offre, contact, dates, statut, relance, notes, documents.
+  - Les entretiens, la vue pipeline et les relances dues.
+  - Pendant le stage : les objectifs du stage, le journal des compétences et le bilan.
+- **Analytics (étape 3) :** progression par compétence et par phase, réel comparé à prévu, tâches terminées par semaine, temps passé par catégorie (sessions et chronomètre), reports, avancement des projets, entonnoir des candidatures, bilans hebdomadaires.
+- **Paramètres :** profil, thème, créneaux, plafonds de charge, pondérations, compte et synchronisation (connexion, état, journal des conflits), IA (URL Ollama, modèle, test de connexion), export et import, suppression des données (double confirmation).
 
-## 9. Intelligence artificielle
+## 10. Intelligence artificielle
 
-- **Fournisseurs :** une interface `AiProvider` commune (`isAvailable()`, `listModels()`, `chat(messages)`, avec streaming). La première implémentation est Ollama (`/api/tags`, `/api/chat`).
-- **Détection :** la disponibilité est vérifiée à l'ouverture de l'assistant et dans les Paramètres. Si Ollama ne répond pas, un message clair s'affiche (Ollama non lancé, ou origine non autorisée), avec la commande à utiliser. Le reste du site fonctionne normalement.
-- **Contexte envoyé :** un résumé construit localement (objectifs, tâches actives et en retard, progression, prochaines échéances, créneaux), affichable par l'utilisateur.
-- **Actions proposées :** l'IA peut renvoyer des propositions structurées : créer des tâches, déplacer une échéance, planifier un créneau. Elles s'affichent sous forme de cartes « Accepter / Ignorer ». Rien n'est écrit sans un clic sur « Accepter ».
-- **Raccourcis :** construire un plan d'apprentissage, transformer un objectif en tâches, proposer ma semaine, analyser mes retards, proposer des exercices, préparer un entretien technique, faire le bilan de la semaine.
-- **Fournisseur externe :** il est prévu par l'interface, mais il n'est pas livré dans ce projet. Il sera ajouté plus tard, désactivé par défaut, avec un consentement visible à chaque envoi.
+- **Fournisseurs :** une interface `AiProvider` commune (disponibilité, modèles, `chat` en streaming). La première implémentation est Ollama. Un fournisseur externe pourra venir plus tard, désactivé par défaut, avec consentement à chaque envoi.
+- **Contexte :** il est construit localement à partir de **tout le parcours** :
+  - le profil et l'objectif ;
+  - la phase et la date ;
+  - les compétences avec leur niveau, leur progression et les critères manquants ;
+  - les dépendances ;
+  - les projets et ce qui leur manque ;
+  - les tâches en retard, les reports et la charge de la semaine ;
+  - l'état de la démarche de stage.
 
-## 10. Découpage en étapes
+  Il est résumé pour tenir dans la fenêtre du modèle, et Epaphrodite peut le consulter.
+- **Questions types :** des raccourcis pour les questions du parcours §8 (quoi travailler aujourd'hui, retard, points faibles, projet prioritaire, compétences manquantes pour le backend, prêt pour les candidatures, révision avant entretien). Les réponses s'appuient sur des calculs locaux (retard, critères manquants), fournis au modèle, plutôt que sur sa seule intuition.
+- **Exercices générés :** adaptés au niveau et aux critères manquants. Ils sont ajoutés seulement si Epaphrodite accepte, avec `origin = propose`.
+- **Actions proposées :** créer des tâches, reporter, planifier une session, réduire la charge perso en période Epitech forte. Elles s'affichent en cartes « Accepter / Ignorer » validées par un schéma. **Rien n'est modifié sans un clic**, et une échéance ferme n'est jamais déplacée sans une confirmation explicite.
+- **Bilan hebdomadaire :** l'IA aide à le rédiger à partir des réalisations.
 
-Chaque étape est livrée utilisable et testée.
+## 11. Découpage en étapes
+
+Chaque étape est livrée utilisable, testée et publiée.
 
 1. **Socle :**
-   - Projet Vite + TS + Tailwind, et suppression de l'app Android.
-   - Design NOVA (tokens, thèmes, coquille, barre latérale, barre du haut, composants).
-   - Base Dexie, couche repository, contenu initial.
-   - Dashboard (sans IA), Tâches, Learning Roadmap.
-   - Paramètres avec export et import, y compris l'import Android.
-   - PWA et publication sur GitHub Pages.
-2. **Organisation :** Calendrier, Project Lab, Internship Tracker, ajout rapide global, rappels dans la barre du haut.
-3. **Pilotage :** sessions de travail et chronomètre, Analytics, bilans hebdomadaires, Assistant IA (Ollama) avec actions à valider.
+   - **1a :** projet Vite + TS + Tailwind et suppression de l'app Android ; design NOVA (tokens, thèmes, coquille) ; base Dexie, repository et modèle complet ; préchargement à partir de `contenu-initial.md` relu ; Dashboard ; Learning Roadmap ; Tâches (avec reports et générateur de la semaine) ; Paramètres avec export et import (y compris Android) ; PWA et GitHub Pages.
+   - **1b :** connexion et synchronisation (S1 confirmé), indicateur, journal des conflits.
+2. **Organisation :** Calendrier et créneaux, Project Lab, Internship Tracker, ajout rapide global, rappels.
+3. **Pilotage :** sessions et chronomètre, Analytics, bilans, Assistant IA (Ollama) avec contexte complet et actions à valider.
 
-## 11. Laissé au builder
+## 12. Laissé au builder
 
-- L'organisation précise des dossiers et des composants.
-- Le détail des formulaires (modale ou panneau latéral), dans le style NOVA.
-- Les micro-animations, sobres comme dans NOVA.
-- Le format exact des propositions d'actions IA, à condition qu'elles soient validées par schéma avant affichage.
-- La stratégie de cache du service worker. Les mises à jour du site doivent s'appliquer sans perdre de données ; une invite « nouvelle version » est acceptable.
+- L'organisation des dossiers et des composants, et le détail des formulaires (modale ou panneau) dans le style NOVA.
+- Les micro-animations, sobres.
+- Le format interne des propositions IA et du générateur de la semaine, à condition qu'ils soient validés par schéma.
+- La stratégie de cache du service worker, sans perte de données. Une invite « nouvelle version » est acceptable.
+- Le schéma SQL côté Supabase, en miroir des tables locales, avec RLS sur `user_id`.

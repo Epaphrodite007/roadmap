@@ -11,6 +11,12 @@ vi.mock('./sandbox.mjs', async (importOriginal) => {
     ...original,
     runSandboxed: vi.fn(async () => {
       if (simulation.mode === 'rejet') throw new Error('Sandbox : lancement impossible (ENOENT)')
+      if (simulation.mode === 'introuvable') {
+        return {
+          sandboxError: null,
+          exitCode: 127, signal: null, stdout: '', stderr: 'sh: 1: exec: outil: not found\n', timedOut: false, truncated: false, durationMs: 1,
+        }
+      }
       return {
         sandboxError: 'Sandbox : démarrage impossible (bwrap: Creating new namespace failed)',
         exitCode: 1, signal: null, stdout: '', stderr: '', timedOut: false, truncated: false, durationMs: 1,
@@ -46,6 +52,11 @@ describe('défaillance de la sandbox → SandboxFailure', () => {
         name: 'SandboxFailure',
         message: expect.stringMatching(/^Sandbox : démarrage impossible/),
       })
+    })
+
+    it(`${nom} : outil de la recette introuvable (exit 127) → SandboxFailure`, async () => {
+      simulation.mode = 'introuvable'
+      await expect(lancer()).rejects.toMatchObject({ name: 'SandboxFailure', message: expect.stringMatching(/^Outil de la recette introuvable/) })
     })
 
     it(`${nom} : runSandboxed rejette → SandboxFailure`, async () => {

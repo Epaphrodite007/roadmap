@@ -36,7 +36,7 @@ async function executerTest(workdir, recipe, userSql, test) {
     ...LIMITES_TEST,
     outputLimit: LIMITE_SORTIE,
     readOnlyWorkdir: true,
-  })
+  }, { outilRecette: true })
   const base = { testId: test.id, obtained: r.stdout, durationMs: r.durationMs }
   const classe = classerExecution(r, { ...LIMITES_TEST, python: true })
   if (classe) return { ...base, ...classe }

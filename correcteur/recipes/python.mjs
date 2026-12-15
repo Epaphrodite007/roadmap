@@ -33,7 +33,7 @@ export async function runRecipe(request) {
         ...LIMITES_TEST,
         outputLimit: LIMITE_SORTIE,
         readOnlyWorkdir: true,
-      })
+      }, { outilRecette: true })
       results.push(resultatExec(test, r, { python: true }))
     }
     return { compile: null, results }

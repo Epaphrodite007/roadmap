@@ -3,6 +3,7 @@
 import { withTempDir } from '../sandbox.mjs'
 import {
   LIMITE_SORTIE,
+  SandboxFailure,
   LIMITES_TEST,
   classerExecution,
   ecrireFichiers,
@@ -15,17 +16,20 @@ import {
 
 const LIMITE_DIAGNOSTIC_GCC = 4096
 const DIAGNOSTIC_MAIN = 'Ton fichier ne doit pas contenir de main'
-const LIMITES_VALGRIND = { cpuSeconds: LIMITES_TEST.cpuSeconds, wallMs: 30000 }
+// valgrind ralentit le programme de 20 à 50 fois : le contrôle de performance
+// reste l'exécution native (5 s), valgrind reçoit 30 s de CPU comme d'horloge.
+const LIMITES_VALGRIND = { cpuSeconds: 30, wallMs: 30000 }
 
 /** Compile tous les .c du répertoire (élève puis support) en ./prog. */
 async function compiler(workdir, recipe, nomsC) {
   const r = await executer({
     workdir,
-    argv: ['gcc', ...recipe.cflags, '-o', 'prog', ...nomsC],
+    // ./<nom> : un fichier nommé « -o.c » ou « -I.c » n'est jamais lu comme une option.
+    argv: ['gcc', ...recipe.cflags, '-o', 'prog', ...nomsC.map((n) => `./${n}`)],
     cpuSeconds: 10,
     wallMs: 20000,
     outputLimit: LIMITE_SORTIE,
-  })
+  }, { outilRecette: true })
   if (r.exitCode === 0 && !r.timedOut) {
     return { ok: true, diagnostic: tronquer(r.stderr, LIMITE_DIAGNOSTIC_GCC) }
   }
@@ -48,20 +52,23 @@ function lignesValgrind(stderr) {
     .slice(0, 2)
 }
 
-/** Relance un test réussi sous valgrind ; renvoie le résultat final du test. */
-async function verifierMemoire(workdir, test, resultat) {
+/**
+ * Relance un test réussi sous valgrind ; renvoie le résultat final du test.
+ * `optionsValgrind` : options ajoutées (paramètre réservé aux tests).
+ */
+async function verifierMemoire(workdir, test, resultat, optionsValgrind) {
   const r = await executer({
     workdir,
     argv: [
       'valgrind', '--leak-check=full', '--errors-for-leak-kinds=definite,indirect',
-      '--error-exitcode=99', '-q', './prog', ...test.argv,
+      '--error-exitcode=99', '-q', ...optionsValgrind, './prog', ...test.argv,
     ],
     stdin: test.stdin,
     ...LIMITES_VALGRIND,
     memoryMax: '512M',
     outputLimit: LIMITE_SORTIE,
     readOnlyWorkdir: true,
-  })
+  }, { outilRecette: true })
   if (r.exitCode === 99) {
     const lignes = lignesValgrind(r.stderr)
     return {
@@ -74,10 +81,17 @@ async function verifierMemoire(workdir, test, resultat) {
   if (classe && classe.status !== 'FAIL') {
     return { ...resultat, status: classe.status, diagnostic: `Sous valgrind : ${classe.diagnostic}` }
   }
+  if (r.exitCode !== test.expectExit) {
+    // Le programme a réussi en natif : un autre code sous valgrind veut dire que
+    // valgrind lui-même n'a pas tourné correctement. Jamais de PASS sans contrôle.
+    const detail = tronquer(r.stderr.trim(), 500) || 'aucun diagnostic'
+    throw new SandboxFailure(`valgrind n'a pas pu contrôler la mémoire (code ${r.exitCode}) : ${detail}`)
+  }
   return resultat
 }
 
-export async function runRecipe(request) {
+/** `optionsValgrind` : options valgrind ajoutées, réservé aux tests. */
+export async function runRecipe(request, { optionsValgrind = [] } = {}) {
   const { recipe, files, tests } = request
   await exigerOutil('gcc')
   const aExecuter = testsExecutables(tests)
@@ -112,7 +126,7 @@ export async function runRecipe(request) {
       })
       let resultat = resultatExec(test, r)
       if (resultat.status === 'PASS' && test.memcheck) {
-        resultat = await verifierMemoire(workdir, test, resultat)
+        resultat = await verifierMemoire(workdir, test, resultat, optionsValgrind)
       }
       results.push(resultat)
     }

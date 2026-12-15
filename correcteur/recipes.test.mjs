@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { HAS_SANDBOX } from './sandbox.mjs'
+import { HAS_SANDBOX, withTempDir } from './sandbox.mjs'
+import { executer } from './recipes/commun.mjs'
 import { runRecipe as runC } from './recipes/c.mjs'
 import { runRecipe as runPython } from './recipes/python.mjs'
 import { runRecipe as runSql } from './recipes/sql.mjs'
@@ -147,6 +148,22 @@ describe.skipIf(!sandboxOk)('recette C', () => {
     expect(t.diagnostic).toBeNull()
   })
 
+  it('valgrind qui ne tourne pas → SandboxFailure, jamais PASS', async () => {
+    // Option invalide injectée (paramètre réservé aux tests) : valgrind sort en 1
+    // sans avoir contrôlé la mémoire. Le PASS natif ne doit pas être conservé.
+    await expect(
+      runC(requeteStrdup('strdup_correct.c'), { optionsValgrind: ['--option-roadmap-inexistante'] }),
+    ).rejects.toMatchObject({ name: 'SandboxFailure', message: expect.stringMatching(/^valgrind n'a pas pu contrôler la mémoire \(code 1\)/) })
+  })
+
+  it('fichier nommé comme une option de gcc → compilé comme un fichier', async () => {
+    const req = requeteStrlen('strlen_correct.c')
+    req.files[0].name = '-o.c'
+    const r = await runC(req)
+    expect(r.compile.ok, r.compile.diagnostic).toBe(true)
+    expect(r.results.map((t) => t.status)).toEqual(['PASS', 'PASS', 'PASS'])
+  })
+
   it('un test ne peut pas altérer le programme des tests suivants', async () => {
     // Chaque exécution tente de remplacer ./prog : /work est en lecture seule.
     const req = requeteStrlen('strlen_correct.c')
@@ -255,5 +272,22 @@ describe.skipIf(!sandboxOk)('recette SQL', () => {
     // Contre-épreuve : la même vérification sans l'UPDATE échoue.
     const sans = await runSql(requeteSql('select_correct.sql', [testSql('update', check)]))
     expect(sans.results[0].status).toBe('FAIL')
+  })
+})
+
+describe.skipIf(!sandboxOk)('outil de recette introuvable dans la sandbox', () => {
+  it('exit 127 d\'un outil de recette → SandboxFailure ; pour ./prog, résultat ordinaire', async () => {
+    await withTempDir(async (workdir) => {
+      await expect(
+        executer({ workdir, argv: ['outil-roadmap-inexistant'] }, { outilRecette: true }),
+      ).rejects.toMatchObject({
+        name: 'SandboxFailure',
+        message: 'Outil de la recette introuvable dans la sandbox : outil-roadmap-inexistant',
+      })
+      // Programme de l'élève absent (il a pu effacer son binaire) : 127 ordinaire.
+      const r = await executer({ workdir, argv: ['./prog'] })
+      expect(r.exitCode).toBe(127)
+      expect(r.stderr).toMatch(/not found/)
+    })
   })
 })

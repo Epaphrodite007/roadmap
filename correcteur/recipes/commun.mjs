@@ -59,8 +59,14 @@ export async function ecrireFichiers(dir, fichiers) {
   }
 }
 
-/** runSandboxed, mais toute défaillance de la sandbox devient une SandboxFailure. */
-export async function executer(options) {
+/**
+ * runSandboxed, mais toute défaillance de la sandbox devient une SandboxFailure.
+ * `outilRecette` : argv[0] est un outil de la recette (gcc, python3, valgrind),
+ * pas le programme de l'élève. S'il est introuvable dans la sandbox (exit 127,
+ * « not found »), c'est une erreur moteur. Pour ./prog, 127 reste un résultat
+ * ordinaire : l'élève peut effacer son propre binaire.
+ */
+export async function executer(options, { outilRecette = false } = {}) {
   let r
   try {
     r = await runSandboxed(options)
@@ -68,6 +74,9 @@ export async function executer(options) {
     throw new SandboxFailure(err.message)
   }
   if (r.sandboxError !== null) throw new SandboxFailure(r.sandboxError)
+  if (outilRecette && r.exitCode === 127 && /not found/i.test(r.stderr)) {
+    throw new SandboxFailure(`Outil de la recette introuvable dans la sandbox : ${options.argv[0]}`)
+  }
   return r
 }
 

@@ -43,3 +43,13 @@ export function setStoredTheme(mode: ThemeMode): void {
 export function nextTheme(mode: ThemeMode): ThemeMode {
   return THEME_CYCLE[(THEME_CYCLE.indexOf(mode) + 1) % THEME_CYCLE.length]
 }
+
+/** Événement émis quand le thème change ailleurs que dans la barre du haut (Paramètres, import). */
+export const THEME_EVENT = 'roadmap:theme'
+
+/** Stocke, applique et annonce un thème choisi. */
+export function chooseTheme(mode: ThemeMode): void {
+  setStoredTheme(mode)
+  applyTheme(mode)
+  window.dispatchEvent(new CustomEvent<ThemeMode>(THEME_EVENT, { detail: mode }))
+}

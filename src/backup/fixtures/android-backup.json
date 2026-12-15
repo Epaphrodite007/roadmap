@@ -1,0 +1,220 @@
+{
+  "app": "Roadmap 2027",
+  "schemaVersion": 1,
+  "exportedAtMillis": 1797323400000,
+  "settings": {
+    "profileName": "Candidat Test",
+    "targetRole": "Stage Développeur / Backend / Cybersécurité",
+    "targetCity": "Ville Exemple",
+    "preferredDurationMonths": 6,
+    "themeMode": "DARK",
+    "defaultCalendarView": "SEMAINE",
+    "epitechMorningSlot": "09:00 – 12:30",
+    "personalEveningSlot": "19:00 – 21:30",
+    "notificationsEnabled": true,
+    "aiProviderMode": "OLLAMA_LOCAL",
+    "ollamaBaseUrl": "http://10.0.2.2:11434",
+    "ollamaModel": "modele-exemple",
+    "cloudAiConsentGranted": false
+  },
+  "goals": [
+    {
+      "id": 1,
+      "title": "Objectif exemple : publier une API",
+      "description": "Une API REST de démonstration.",
+      "targetDateMillis": 1800014400000,
+      "periodLabel": "Janvier 2027",
+      "isWeeklyFocus": true,
+      "isCompleted": false,
+      "createdAtMillis": 1788264000000
+    }
+  ],
+  "skills": [
+    {
+      "id": 3,
+      "title": "Compétence exemple",
+      "summary": "Résumé de test.",
+      "currentLevel": 3,
+      "targetLevel": 4,
+      "validationCriteria": "Critère de test",
+      "sortOrder": 0
+    }
+  ],
+  "learningModules": [
+    {
+      "id": 7,
+      "skillId": 3,
+      "title": "Module exemple",
+      "lessonsSummary": "Leçons de test.",
+      "exerciseTitle": "Exercice validé exemple",
+      "exerciseDescription": "Description de test.",
+      "lessonRead": true,
+      "exerciseValidated": true,
+      "estimatedMinutes": 60,
+      "sortOrder": 0
+    },
+    {
+      "id": 8,
+      "skillId": 3,
+      "title": "Module exemple 2",
+      "lessonsSummary": "",
+      "exerciseTitle": "Exercice non validé",
+      "exerciseDescription": "",
+      "lessonRead": false,
+      "exerciseValidated": false,
+      "estimatedMinutes": 45,
+      "sortOrder": 1
+    }
+  ],
+  "projects": [
+    {
+      "id": 2,
+      "name": "Projet Exemple",
+      "description": "Projet de démonstration.",
+      "objective": "Montrer une API.",
+      "technologiesCsv": "Python, FastAPI,PostgreSQL , ",
+      "featuresSummary": "CRUD",
+      "deliverablesSummary": "Dépôt + README",
+      "githubUrl": "",
+      "status": "EN_COURS",
+      "progressPercent": 40,
+      "domainTag": "Backend",
+      "createdAtMillis": 1788264000000
+    }
+  ],
+  "milestones": [
+    {
+      "id": 5,
+      "projectId": 2,
+      "title": "Première version",
+      "dueDateMillis": 1797768000000,
+      "isCompleted": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": 10,
+      "title": "Tâche exemple liée",
+      "description": "Avec compétence, objectif et projet.",
+      "category": "APPRENTISSAGE",
+      "priority": "HAUTE",
+      "status": "EN_COURS",
+      "startDateMillis": 1797249600000,
+      "dueDateMillis": 1797768000000,
+      "estimatedMinutes": 90,
+      "actualMinutes": 30,
+      "goalId": 1,
+      "projectId": 2,
+      "skillId": 3,
+      "isMovable": false,
+      "completedAtMillis": null,
+      "createdAtMillis": 1796126400000
+    },
+    {
+      "id": 11,
+      "title": "Tâche exemple terminée",
+      "description": "",
+      "category": "EPITECH",
+      "priority": "NORMALE",
+      "status": "TERMINEE",
+      "startDateMillis": null,
+      "dueDateMillis": null,
+      "estimatedMinutes": 45,
+      "actualMinutes": 50,
+      "goalId": null,
+      "projectId": null,
+      "skillId": null,
+      "isMovable": true,
+      "completedAtMillis": 1797076800000,
+      "createdAtMillis": 1796731200000
+    }
+  ],
+  "subTasks": [
+    { "id": 20, "taskId": 10, "title": "Sous-tâche exemple", "isCompleted": true },
+    { "id": 21, "taskId": 999, "title": "Sous-tâche orpheline", "isCompleted": false }
+  ],
+  "calendarEvents": [
+    {
+      "id": 30,
+      "title": "Rendu exemple",
+      "description": "Événement de test.",
+      "category": "EPITECH",
+      "startMillis": 1797264000000,
+      "endMillis": 1797267600000,
+      "isHardDeadline": true,
+      "reminderMinutesBefore": 30,
+      "linkedTaskId": 10,
+      "isCompleted": false
+    }
+  ],
+  "applications": [
+    {
+      "id": 40,
+      "companyName": "Entreprise Exemple",
+      "sector": "Logiciel",
+      "location": "France",
+      "roleTitle": "Stagiaire développeur backend",
+      "offerUrl": "https://exemple.test/offre",
+      "appliedDateMillis": 1797249600000,
+      "contactInfo": "contact@exemple.test",
+      "status": "CANDIDATURE_ENVOYEE",
+      "followUpDateMillis": 1797768000000,
+      "notes": "Note de test.",
+      "documentsSummary": "CV + Lettre",
+      "createdAtMillis": 1797249600000
+    }
+  ],
+  "interviews": [
+    {
+      "id": 50,
+      "applicationId": 40,
+      "title": "Entretien exemple",
+      "scheduledMillis": 1797584400000,
+      "interviewType": "Technique",
+      "notes": "",
+      "outcome": "Prévu"
+    }
+  ],
+  "workSessions": [
+    {
+      "id": 60,
+      "dateMillis": 1797076800000,
+      "durationMinutes": 50,
+      "category": "APPRENTISSAGE",
+      "skillId": 3,
+      "taskId": 11,
+      "notes": "Session de test."
+    }
+  ],
+  "weeklyReviews": [
+    {
+      "id": 70,
+      "weekLabel": "Semaine 50",
+      "createdAtMillis": 1797076800000,
+      "highlights": "Bonne semaine.",
+      "blockers": "",
+      "nextWeekFocus": "API",
+      "aiSummary": ""
+    }
+  ],
+  "aiConversations": [
+    {
+      "id": 80,
+      "role": "user",
+      "content": "Question de test",
+      "providerUsed": "Ollama (Local)",
+      "proposedActionJson": "",
+      "actionStatus": "NONE",
+      "timestampMillis": 1797076800000
+    },
+    {
+      "id": 81,
+      "role": "assistant",
+      "content": "Réponse de test",
+      "providerUsed": "Ollama (Local)",
+      "proposedActionJson": "{\"type\":\"ADD_TASK\",\"title\":\"Tâche proposée\"}",
+      "actionStatus": "PENDING",
+      "timestampMillis": 1797076900000
+    }
+  ]
+}

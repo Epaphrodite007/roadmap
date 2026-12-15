@@ -1,15 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Sidebar from '@/shell/Sidebar'
 import Topbar from '@/shell/Topbar'
 import TaskForm from '@/pages/tasks/TaskForm'
 import Modal from '@/ui/Modal'
-import { applyTheme, getStoredTheme, nextTheme, setStoredTheme, type ThemeMode } from '@/theme/theme'
+import { applyTheme, getStoredTheme, nextTheme, setStoredTheme, THEME_EVENT, type ThemeMode } from '@/theme/theme'
 
 export default function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const [theme, setTheme] = useState<ThemeMode>(getStoredTheme)
+
+  useEffect(() => {
+    const onTheme = (e: Event) => setTheme((e as CustomEvent<ThemeMode>).detail)
+    window.addEventListener(THEME_EVENT, onTheme)
+    return () => window.removeEventListener(THEME_EVENT, onTheme)
+  }, [])
 
   const cycleTheme = () => {
     const next = nextTheme(theme)

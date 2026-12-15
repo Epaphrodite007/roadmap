@@ -823,3 +823,25 @@
 .edit-inline .nova-input { flex: 1; min-width: 0; }
 .level-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .roadmap-hint { color: var(--ink-3); font-size: 12.5px; }
+
+/* Utilitaires propres aux Paramètres (même langage visuel) */
+.settings-page { max-width: 820px; }
+.settings-stack { display: flex; flex-direction: column; gap: 14px; }
+.settings-section { display: flex; flex-direction: column; gap: 14px; }
+.settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.settings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.settings-fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.settings-slot-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.settings-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-day { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--chip); font-size: 13px; cursor: pointer; }
+.settings-time { width: auto; }
+.settings-error { color: var(--alert); font-size: 13px; font-weight: 600; }
+.settings-danger { color: var(--alert); }
+.settings-preview { background: var(--chip); border-radius: var(--r-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.settings-counts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 14px; font-size: 13.5px; }
+.settings-counts li { display: flex; justify-content: space-between; gap: 8px; }
+.settings-preview-title { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 0 0 4px; }
+.settings-preview-list { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+@media (width<=520px) {
+  .settings-grid { grid-template-columns: 1fr; }
+}

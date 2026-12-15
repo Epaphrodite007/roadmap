@@ -5,12 +5,9 @@ import { seedIfEmpty } from '@/seed/seed'
 import AppShell from '@/shell/AppShell'
 import Dashboard from '@/pages/dashboard/Dashboard'
 import RoadmapPage from '@/pages/roadmap/RoadmapPage'
+import SettingsPage from '@/pages/settings/SettingsPage'
 import SkillDetail from '@/pages/roadmap/SkillDetail'
 import TasksPage from '@/pages/tasks/TasksPage'
-
-function Placeholder({ title }: { title: string }) {
-  return <h1 className="nova-page-title">{title}</h1>
-}
 
 /** Précharge le parcours à la première ouverture, puis affiche l'app. */
 function useSeed(): boolean {
@@ -46,7 +43,7 @@ export default function App() {
           <Route path="/taches" element={<TasksPage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/roadmap/:skillId" element={<SkillDetail />} />
-          <Route path="/parametres" element={<Placeholder title="Paramètres" />} />
+          <Route path="/parametres" element={<SettingsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

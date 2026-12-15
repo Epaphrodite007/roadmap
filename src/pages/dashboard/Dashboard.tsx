@@ -23,9 +23,9 @@ export default function Dashboard({ database = db, today = todayLocal() }: Props
   const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
   return (
     <div className="dash">
-      <section className="folio" aria-labelledby="dash-hello">
-        <h1 className="nova-page-title folio-hello" id="dash-hello">{name ? `Bonjour, ${name}` : 'Bonjour'}</h1>
-        {data.priorityGoal ? <p className="folio-goal">{data.priorityGoal.title}</p> : null}
+      <section className="home" aria-labelledby="dash-hello">
+        <h1 className="nova-page-title home-title" id="dash-hello">{name ? `Bonjour, ${name}` : 'Bonjour'}</h1>
+        {data.priorityGoal ? <p className="home-goal">{data.priorityGoal.title}</p> : null}
 
         <PrepCard
           real={data.prepReal}
@@ -36,7 +36,7 @@ export default function Dashboard({ database = db, today = todayLocal() }: Props
           countdown={countdown}
         />
 
-        <p className="folio-summary">
+        <p className="home-summary">
           {data.phase ? (
             <>
               Tu es en <strong>{`Phase ${data.phase.number}`}</strong>, <em>{data.phase.objective}</em>

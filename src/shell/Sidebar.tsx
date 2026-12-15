@@ -11,19 +11,19 @@ const items: { to: string; icon: LucideIcon }[] = [
 ]
 
 interface Props {
-  /** Conservés pour compatibilité : les onglets restent toujours visibles, il n'y a plus de menu à ouvrir. */
+  /** Conservés pour compatibilité : la navigation reste toujours visible, il n'y a plus de menu à ouvrir. */
   open?: boolean
   onNavigate?: () => void
 }
 
 /**
- * Onglets de pouce, comme ceux d'un Code : en bas de l'écran sur téléphone,
- * sur le bord droit de la page sur grand écran. L'onglet ouvert est rouge et sort du bord.
+ * Navigation à la manière d'Apple : une barre d'onglets translucide en bas de l'écran sur téléphone,
+ * une barre latérale sur grand écran. L'onglet ouvert prend la couleur d'accent.
  */
 export default function Sidebar({ onNavigate }: Props) {
   return (
-    <aside className="onglets">
-      <nav className="onglets-nav" aria-label="Navigation principale">
+    <aside className="tabbar">
+      <nav className="tabbar-nav" aria-label="Navigation principale">
         {items.map(({ to, icon: Icon }) => (
           <NavLink
             key={to}
@@ -31,10 +31,10 @@ export default function Sidebar({ onNavigate }: Props) {
             end={to === '/'}
             onClick={onNavigate}
             title={routeTitles[to]}
-            className={({ isActive }) => `onglet${isActive ? ' is-active' : ''}`}
+            className={({ isActive }) => `tab${isActive ? ' is-active' : ''}`}
           >
-            <Icon className="onglet-icon" aria-hidden="true" />
-            <span className="onglet-label">{routeTitles[to]}</span>
+            <Icon className="tab-icon" aria-hidden="true" />
+            <span className="tab-label">{routeTitles[to]}</span>
           </NavLink>
         ))}
       </nav>

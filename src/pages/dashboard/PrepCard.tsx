@@ -6,26 +6,30 @@ import { phaseState } from '@/shell/sky'
 import Badge from '@/ui/Badge'
 
 const pct = (v: number) => `${Math.round(v * 100)} %`
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
-const longDay = (day: string) => format(parseISO(day), 'd MMM yyyy', { locale: fr })
+const shortDay = (day: string) => format(parseISO(day), 'd MMM', { locale: fr })
+const longDay = (day: string) => format(parseISO(day), 'd MMMM yyyy', { locale: fr })
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const pos = (v: number) => `${(v * 100).toFixed(2)}%`
+
+/* Anneau : rayon dans un repère de 120 × 120. */
+const R = 50
+const C = 2 * Math.PI * R
 
 type Props = {
   real: number
   planned: number
   phases?: Pick<Phase, 'number' | 'start' | 'end'>[]
   today?: string
-  /** Date visée (début de stage), marquée sur la tranche. */
+  /** Date visée (début de stage), marquée sur la frise. */
   target?: string
-  /** Texte du compte à rebours, posé entre le signet et la date visée. */
+  /** Texte du compte à rebours, affiché en grand. */
   countdown?: string
 }
 
 /**
- * La tranche de l'année, vue comme le bord d'un Code : les phases en onglets, la part déjà vécue
- * encrée, un signet rouge à la date du jour et l'écart jusqu'au départ visé.
- * En dessous, la préparation réelle face au prévu.
+ * La carte principale de la vue d'ensemble, à la manière d'un widget Apple :
+ * le compte à rebours en grand, un anneau pour la préparation (le point montre le prévu)
+ * et la frise des 6 phases, avec un curseur à la date du jour et un repère au départ visé.
  */
 export default function PrepCard({ real, planned, phases = [], today, target, countdown }: Props) {
   const late = planned - real > 0.1
@@ -38,72 +42,91 @@ export default function PrepCard({ real, planned, phases = [], today, target, co
   const goal = target && total ? at(target) : null
   const clampedReal = clamp(real)
   const clampedPlanned = clamp(planned)
-  const bracket = countdown && goal !== null && goal > now
-
-  const gap = countdown ? (
-    <p
-      className={bracket ? 'tranche-gap' : 'tranche-gap is-bare'}
-      style={bracket ? { left: pos(now), width: pos(goal! - now) } : undefined}
-    >
-      <strong className="countdown">{countdown}</strong>
-      <span className="sr-only"> avant le départ visé</span>
-    </p>
-  ) : null
+  const planAngle = clampedPlanned * 2 * Math.PI // le SVG est déjà tourné d’un quart de tour
 
   return (
-    <div className="tranche">
-      {total ? (
-        <div className="tranche-book">
-          {gap}
-          <ol className="tranche-edge" aria-hidden="true">
-            {sorted.map((p) => {
-              const state = today ? phaseState(p, today) : 'a-venir'
-              return (
-                <li
-                  key={p.number}
-                  className={`tranche-phase is-${state}`}
-                  style={{ flexGrow: Math.max(1, daysBetween(p.start, p.end) + 1) }}
-                >
-                  <span className="tranche-tab">{ROMAN[p.number - 1] ?? p.number}</span>
-                </li>
-              )
-            })}
-          </ol>
-          <span className="tranche-ink" style={{ width: pos(now) }} aria-hidden="true" />
-          {goal !== null ? <span className="tranche-target" style={{ left: pos(goal) }} aria-hidden="true" /> : null}
-          {today ? <span className="signet" style={{ left: pos(now) }} aria-hidden="true" /> : null}
-          <div className="tranche-ends" aria-hidden="true">
-            <span>{longDay(start!)}</span>
-            {target && goal !== null && goal > 0 && goal < 1 ? (
-              <span className="tranche-target-label" style={{ left: pos(goal) }}>
-                départ, {format(parseISO(target), 'd MMM', { locale: fr })}
-              </span>
-            ) : null}
-            <span>{longDay(end!)}</span>
-          </div>
+    <div className="hero-card">
+      <div className="hero-top">
+        <div className="hero-count">
+          {countdown ? <strong className="countdown">{countdown}</strong> : null}
+          <p className="hero-caption">
+            {target ? `avant le départ visé, le ${longDay(target)}` : 'avant le départ visé'}
+          </p>
         </div>
-      ) : (
-        gap
-      )}
 
-      <div className="tranche-prep">
-        <p className="tranche-prep-text">
-          <span className="tranche-prep-label">Préparation 2027</span>
-          <span className="tranche-prep-value">{pct(real)}</span>
-          <span className="tranche-prep-meta">prévu {pct(planned)}</span>
-          {late ? <Badge tone="warn">En retard</Badge> : null}
-        </p>
         <div
-          className="tranche-rule"
+          className={late ? 'ring is-late' : 'ring'}
           role="progressbar"
           aria-label="Préparation 2027"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(clampedReal * 100)}
         >
-          <span className="tranche-rule-fill" style={{ width: pos(clampedReal) }} />
-          <span className="tranche-rule-plan" style={{ left: pos(clampedPlanned) }} />
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle className="ring-track" cx="60" cy="60" r={R} />
+            <circle
+              className="ring-fill"
+              cx="60"
+              cy="60"
+              r={R}
+              strokeDasharray={C}
+              strokeDashoffset={C * (1 - clampedReal)}
+              style={{ ['--ring-c' as string]: C }}
+            />
+            <circle
+              className="ring-plan"
+              cx={(60 + R * Math.cos(planAngle)).toFixed(2)}
+              cy={(60 + R * Math.sin(planAngle)).toFixed(2)}
+              r="3.2"
+            />
+          </svg>
+          <span className="ring-center" aria-hidden="true">
+            <span className="ring-value">{pct(real)}</span>
+          </span>
         </div>
+      </div>
+
+      {total ? (
+        <div className="timeline" aria-hidden="true">
+          <ol className="timeline-track">
+            {sorted.map((p) => {
+              const state = today ? phaseState(p, today) : 'a-venir'
+              const length = Math.max(1, daysBetween(p.start, p.end))
+              const inside = state === 'en-cours' && today ? clamp(daysBetween(p.start, today) / length) : 0
+              return (
+                <li
+                  key={p.number}
+                  className={`timeline-seg is-${state}`}
+                  style={{ flexGrow: Math.max(1, daysBetween(p.start, p.end) + 1) }}
+                >
+                  <span className="timeline-num">{p.number}</span>
+                  <span className="timeline-bar">
+                    {state === 'en-cours' ? <span className="timeline-bar-fill" style={{ width: pos(inside) }} /> : null}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+          {goal !== null ? <span className="timeline-target" style={{ left: pos(goal) }} /> : null}
+          {today ? <span className="timeline-now" style={{ left: pos(now) }} /> : null}
+          <div className="timeline-ends">
+            <span>{shortDay(start!)}</span>
+            {target && goal !== null && goal > 0.14 && goal < 0.86 ? (
+              <span className="timeline-target-label" style={{ left: pos(goal) }}>
+                départ le {shortDay(target)}
+              </span>
+            ) : null}
+            <span>{shortDay(end!)}</span>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="hero-foot">
+        <span className="hero-foot-label">Préparation 2027</span>
+        <span className="hero-foot-meta">
+          {pct(real)} fait, {pct(planned)} prévu
+        </span>
+        {late ? <Badge tone="warn">En retard</Badge> : null}
       </div>
     </div>
   )

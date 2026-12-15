@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createDb, type RoadmapDB } from '@/db/db'
 import {
   confirmLevel, createCriterion, createExercise, createLesson, createModule, createSkill, setCriterionMet,
-  setExerciseState, softDeleteSkill, toggleLessonSeen, updateExercise, updateSkill, markModuleCompletedIfDone,
+  setExerciseState, softDeleteExercise, softDeleteCriterion, softDeleteSkill, toggleLessonSeen, updateExercise, updateSkill, markModuleCompletedIfDone,
 } from '@/db/repo/learning'
 import { newId } from '@/domain/ids'
 import { seedId } from '@/domain/ids'
@@ -101,5 +101,51 @@ describe('CRUD', () => {
     await updateSkill(s.id, { title: 'T2' }, database)
     await softDeleteSkill(s.id, database)
     expect((await database.skills.get(s.id))!.deletedAt).not.toBeNull()
+  })
+})
+
+describe('protection du niveau', () => {
+  it('updateSkill et createSkill n’écrivent jamais le niveau', async () => {
+    const a = await skillA()
+    await updateSkill(a.id, { level: 'MAITRISE', title: 'X' } as never, database)
+    const after = (await database.skills.get(a.id))!
+    expect(after.level).toBe('A_EVALUER')
+    expect(after.title).toBe('X')
+    const s = await createSkill({ code: 'B', title: 'N', priority: 'ELEVEE', level: 'MAITRISE' } as never, database)
+    expect(s.level).toBe('A_EVALUER')
+  })
+})
+
+describe('achèvement recalculé par le CRUD', () => {
+  async function completeA1() {
+    const m = (await database.modules.get(seedId('module:A1')))!
+    for (const e of await database.exercises.where('moduleId').equals(m.id).toArray()) await setExerciseState(e.id, 'VALIDE', undefined, database)
+    for (const c of await database.criteria.where('moduleId').equals(m.id).toArray()) await setCriterionMet(c.id, true, undefined, database)
+    expect((await database.modules.get(m.id))!.completedAt).not.toBeNull()
+    return m
+  }
+
+  it('ajouter un exercice ou un critère à un module terminé efface completedAt', async () => {
+    const m = await completeA1()
+    await createExercise({ moduleId: m.id, statement: 'Nouveau' }, database)
+    expect((await database.modules.get(m.id))!.completedAt).toBeNull()
+    const m2 = (await database.modules.get(seedId('module:A2')))!
+    expect(m2.completedAt).toBeNull()
+  })
+
+  it('supprimer un exercice validé ou un critère atteint recalcule ; supprimer le dernier en attente termine', async () => {
+    const m = await completeA1()
+    const extra = await createExercise({ moduleId: m.id, statement: 'Dernier' }, database)
+    expect((await database.modules.get(m.id))!.completedAt).toBeNull()
+    await softDeleteExercise(extra.id, database)
+    expect((await database.modules.get(m.id))!.completedAt).not.toBeNull()
+    const crit = await createCriterion({ moduleId: m.id, label: 'Nouveau' }, database)
+    expect((await database.modules.get(m.id))!.completedAt).toBeNull()
+    await softDeleteCriterion(crit.id, database)
+    expect((await database.modules.get(m.id))!.completedAt).not.toBeNull()
+  })
+
+  it('refuse un critère sans module ni compétence', async () => {
+    await expect(createCriterion({ label: 'Orphelin' }, database)).rejects.toThrow()
   })
 })

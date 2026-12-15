@@ -160,21 +160,28 @@ function update<T extends Base>(table: Table<T, string>, id: string, changes: Ch
 }
 
 export function createSkill(
-  input: Input<Skill, 'code' | 'title' | 'priority'>,
+  input: Omit<Input<Skill, 'code' | 'title' | 'priority'>, 'level'>,
   database: RoadmapDB = db,
 ): Promise<Skill> {
-  const { origin, ...rest } = input
+  // `level` n'est écrit que par `confirmLevel` : toute valeur fournie ici est ignorée.
+  const { origin, level: _ignored, ...rest } = input as typeof input & { level?: unknown }
+  void _ignored
   return create(
     database.skills,
     {
-      objective: '', level: 'A_EVALUER', targetLevel: 'MAITRISE', evaluationNote: '', resources: [], sortOrder: 999,
+      objective: '', targetLevel: 'MAITRISE', evaluationNote: '', resources: [], sortOrder: 999,
       ...defined(rest),
+      level: 'A_EVALUER',
     },
     origin,
   )
 }
-export const updateSkill = (id: string, changes: Changes<Skill>, database: RoadmapDB = db) =>
-  update(database.skills, id, changes)
+export function updateSkill(id: string, changes: Omit<Changes<Skill>, 'level'>, database: RoadmapDB = db) {
+  // `level` n'est écrit que par `confirmLevel`.
+  const { level: _ignored, ...safe } = changes as typeof changes & { level?: unknown }
+  void _ignored
+  return update(database.skills, id, safe)
+}
 export const softDeleteSkill = (id: string, database: RoadmapDB = db) => softDelete(database.skills, id)
 
 export function createModule(
@@ -203,32 +210,77 @@ export const updateLesson = (id: string, changes: Changes<Lesson>, database: Roa
   update(database.lessons, id, changes)
 export const softDeleteLesson = (id: string, database: RoadmapDB = db) => softDelete(database.lessons, id)
 
+/** Exécute `fn` puis recalcule l'achèvement du module concerné, dans la même transaction. */
+function withCompletion<T>(
+  database: RoadmapDB,
+  fn: () => Promise<T>,
+  moduleOf: (result: T) => string | null | Promise<string | null>,
+): Promise<T> {
+  return database.transaction('rw', database.exercises, database.criteria, database.modules, async () => {
+    const result = await fn()
+    const moduleId = await moduleOf(result)
+    if (moduleId) await markModuleCompletedIfDone(moduleId, database)
+    return result
+  })
+}
+
 export function createExercise(
   input: Input<Exercise, 'moduleId' | 'statement'>,
   database: RoadmapDB = db,
 ): Promise<Exercise> {
   const { origin, ...rest } = input
-  return create(
-    database.exercises,
-    { difficulty: 1, codingStyle: false, proofUrl: null, state: 'A_FAIRE', validatedAt: null, ...defined(rest) },
-    origin,
+  return withCompletion(
+    database,
+    () =>
+      create(
+        database.exercises,
+        { difficulty: 1, codingStyle: false, proofUrl: null, state: 'A_FAIRE', validatedAt: null, ...defined(rest) },
+        origin,
+      ),
+    (e) => e.moduleId,
   )
 }
 export const updateExercise = (id: string, changes: Changes<Exercise>, database: RoadmapDB = db) =>
-  update(database.exercises, id, changes)
-export const softDeleteExercise = (id: string, database: RoadmapDB = db) => softDelete(database.exercises, id)
+  withCompletion(database, () => update(database.exercises, id, changes), (e) => e.moduleId)
+export const softDeleteExercise = (id: string, database: RoadmapDB = db) =>
+  withCompletion(
+    database,
+    async () => {
+      const e = await database.exercises.get(id)
+      await softDelete(database.exercises, id)
+      return e
+    },
+    (e) => e?.moduleId ?? null,
+  ).then(() => undefined)
 
 export function createCriterion(
   input: Input<Criterion, 'label'>,
   database: RoadmapDB = db,
 ): Promise<Criterion> {
   const { origin, ...rest } = input
-  return create(
-    database.criteria,
-    { moduleId: null, skillId: null, met: false, metAt: null, proof: null, ...defined(rest) },
-    origin,
+  if ((rest.moduleId ?? null) === null && (rest.skillId ?? null) === null) {
+    return Promise.reject(new Error('Un critère doit être rattaché à un module ou à une compétence.'))
+  }
+  return withCompletion(
+    database,
+    () =>
+      create(
+        database.criteria,
+        { moduleId: null, skillId: null, met: false, metAt: null, proof: null, ...defined(rest) },
+        origin,
+      ),
+    (c) => c.moduleId,
   )
 }
 export const updateCriterion = (id: string, changes: Changes<Criterion>, database: RoadmapDB = db) =>
-  update(database.criteria, id, changes)
-export const softDeleteCriterion = (id: string, database: RoadmapDB = db) => softDelete(database.criteria, id)
+  withCompletion(database, () => update(database.criteria, id, changes), (c) => c.moduleId)
+export const softDeleteCriterion = (id: string, database: RoadmapDB = db) =>
+  withCompletion(
+    database,
+    async () => {
+      const c = await database.criteria.get(id)
+      await softDelete(database.criteria, id)
+      return c
+    },
+    (c) => c?.moduleId ?? null,
+  ).then(() => undefined)

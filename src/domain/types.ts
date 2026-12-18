@@ -1,4 +1,9 @@
 import type { ThemeMode } from '@/theme/theme'
+import type {
+  AssessmentKind, CompetencyStatus, EngineError, RunStatus, ScoreOutcome, SubmissionPayload, TestResult,
+  VersionContent,
+} from '@/engine/types'
+import type { PolicyRules } from '@/engine/validator'
 
 /* ---------- Énumérations (codes identiques à l'app Android) ---------- */
 
@@ -250,6 +255,8 @@ export interface Task extends Base {
   isFirmDeadline: boolean
   kind: TaskKind
   completedAt: string | null
+  /** Épreuve liée (absent des anciennes lignes : lu comme null). */
+  assessmentId: string | null
 }
 
 export interface TaskReschedule extends Base {
@@ -384,4 +391,88 @@ export interface Settings extends Base {
   exportReminderDays: number
   firstOpenAt: string | null
   lastExportAt: string | null
+  /** Correcteur local (absents des anciennes lignes : défauts appliqués à la lecture). */
+  correcteurUrl: string
+  correcteurToken: string | null
+}
+
+/* ---------- Moteur d'évaluation ---------- */
+
+export interface Competency extends Base {
+  skillId: string
+  moduleId: string | null
+  title: string
+  description: string
+  objectives: string[]
+  subCompetencies: { code: string; label: string }[]
+  level: 1 | 2 | 3 | 4 | 5
+  policyId: string
+  sortOrder: number
+}
+
+export interface Assessment extends Base {
+  competencyId: string
+  kind: AssessmentKind
+  title: string
+  currentVersionId: string
+  maxAttempts: number | null
+  prerequisiteAssessmentIds: string[]
+  transfer: boolean
+  sortOrder: number
+}
+
+/** Immuable après création. */
+export interface AssessmentVersion extends Base {
+  assessmentId: string
+  number: number
+  content: VersionContent
+  contentHash: string
+}
+
+/** Immuable après création. */
+export interface Submission extends Base {
+  assessmentId: string
+  versionId: string
+  payload: SubmissionPayload
+  startedAt: string
+  submittedAt: string
+}
+
+export interface EvaluationRun extends Base {
+  submissionId: string
+  assessmentId: string
+  versionId: string
+  contentHash: string
+  status: RunStatus
+  results: TestResult[]
+  score: ScoreOutcome | null
+  problems: string[]
+  engineError: EngineError | null
+  tools: Record<string, string>
+  startedAt: string
+  finishedAt: string | null
+}
+
+export interface CompetencyPolicy extends Base {
+  competencyId: string
+  version: number
+  rules: PolicyRules
+}
+
+export interface CompetencyEvidence extends Base {
+  competencyId: string
+  runId: string
+  assessmentId: string
+  final: number
+  recordedAt: string
+}
+
+export interface CompetencyHistoryEntry extends Base {
+  competencyId: string
+  from: CompetencyStatus | null
+  to: CompetencyStatus
+  reason: string
+  runId: string | null
+  policyVersion: number
+  at: string
 }

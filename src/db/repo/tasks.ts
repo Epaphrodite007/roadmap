@@ -32,6 +32,7 @@ export async function createTask(input: TaskInput, database: RoadmapDB = db): Pr
       isFirmDeadline: false,
       kind: 'libre',
       completedAt: null,
+      assessmentId: null,
       // Une clé explicitement `undefined` n'écrase pas la valeur par défaut.
       ...defined(rest),
     },

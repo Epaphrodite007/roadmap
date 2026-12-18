@@ -6,7 +6,7 @@ import { seedId } from '@/domain/ids'
 import type { Settings } from '@/domain/types'
 import { seedIfEmpty } from '@/seed/seed'
 import { convertAndroidBackup, type AndroidReport, type AndroidSettingsPatch } from './android'
-import { describeIssue, TABLE_NAMES, TABLE_SCHEMAS, type TableName } from './schemas'
+import { describeIssue, TABLE_NAMES, TABLE_SCHEMAS, V2_TABLES, type TableName } from './schemas'
 
 export { TABLE_NAMES, type TableName }
 export type { AndroidReport }
@@ -38,6 +38,8 @@ export async function exportData(database: RoadmapDB, now: Date = new Date()): P
     await updateSettings({ lastExportAt: exportedAt }, database)
     const data = {} as Record<TableName, unknown[]>
     for (const t of TABLE_NAMES) data[t] = await database.table(t).toArray()
+    // Le jeton du correcteur est un secret local : il ne sort jamais dans une sauvegarde.
+    data.settings = (data.settings as Settings[]).map((row) => ({ ...row, correcteurToken: null }))
     return { app: WEB_APP, schemaVersion: 1, exportedAt, data } as BackupFile
   })
 }
@@ -58,7 +60,8 @@ function validateWeb(root: Record<string, unknown>): { file: BackupFile } | { er
 
   const out = {} as Record<TableName, unknown[]>
   for (const t of TABLE_NAMES) {
-    const rows = tables[t]
+    // Une sauvegarde antérieure à la version 2 n'a pas les tables d'évaluation : elles sont lues comme vides.
+    const rows = tables[t] === undefined && V2_TABLES.includes(t) ? [] : tables[t]
     if (!Array.isArray(rows)) return { error: `Sauvegarde refusée : la table « ${t} » est absente ou n'est pas une liste.` }
     const parsed: unknown[] = []
     const ids = new Set<string>()
@@ -149,11 +152,15 @@ export async function importBackup(database: RoadmapDB, parsed: ParsedBackup, mo
   const file = parsed.kind === 'web' ? parsed.file : parsed.converted
   const now = new Date().toISOString()
   await database.transaction('rw', database.tables, async () => {
+    // Le jeton local survit à tout import : un fichier ne peut ni l'effacer ni le remplacer.
+    const localToken = (await database.settings.get('settings'))?.correcteurToken ?? null
     if (mode === 'remplacer') for (const t of TABLE_NAMES) await database.table(t).clear()
     for (const t of TABLE_NAMES) {
       const rows = file.data[t]
       if (rows.length > 0) await database.table(t).bulkPut(rows)
     }
+    const imported = await database.settings.get('settings')
+    if (imported) await database.settings.put({ ...imported, correcteurToken: localToken })
     if (parsed.kind === 'android') await applyAndroidSettings(database, parsed.report.settingsPatch, now)
     // Sans `firstOpenAt`, le prochain démarrage relancerait le préchargement par-dessus les données importées.
     const settings = await database.settings.get('settings')

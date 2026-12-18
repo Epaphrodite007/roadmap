@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { CheckSquare, Gauge, Map, Orbit, Settings, type LucideIcon } from 'lucide-react'
+import { CheckSquare, ClipboardCheck, Gauge, Map, Orbit, Settings, type LucideIcon } from 'lucide-react'
 import { routeTitles } from '@/shell/routeTitles'
 import { useGlassNav } from '@/ui/glassNav'
 
@@ -8,6 +8,7 @@ const items: { to: string; icon: LucideIcon }[] = [
   { to: '/', icon: Gauge },
   { to: '/taches', icon: CheckSquare },
   { to: '/roadmap', icon: Map },
+  { to: '/evaluations', icon: ClipboardCheck },
   { to: '/voyage', icon: Orbit },
   { to: '/parametres', icon: Settings },
 ]

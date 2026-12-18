@@ -7,7 +7,8 @@ import Ring from '@/ui/Ring'
 import SkillIcon, { skillHue } from './SkillIcon'
 import { useGlassNav } from '@/ui/glassNav'
 
-export default function SkillCard({ skill, progress }: { skill: Skill; progress: number }) {
+/** `demonstrated` : le moteur a prouvé la maîtrise ; sans cela, le niveau hérité « Maîtrisé » reste un simple déclaratif. */
+export default function SkillCard({ skill, progress, demonstrated }: { skill: Skill; progress: number; demonstrated: boolean }) {
   const go = useGlassNav()
   const to = `/roadmap/${skill.id}`
   return (
@@ -16,7 +17,11 @@ export default function SkillCard({ skill, progress }: { skill: Skill; progress:
       <span className="skill-card-body">
         <strong className="skill-card-title">{skill.title}</strong>
         <span className="skill-meta">
-          <Badge tone={skill.level === 'MAITRISE' ? 'ok' : 'neutral'}>{MASTERY_LABELS[skill.level]}</Badge>
+          {skill.level === 'MAITRISE' && !demonstrated ? (
+            <Badge tone="warn">Maîtrisé (non démontré)</Badge>
+          ) : (
+            <Badge tone={skill.level === 'MAITRISE' ? 'ok' : 'neutral'}>{MASTERY_LABELS[skill.level]}</Badge>
+          )}
           <OriginMark origin={skill.origin} />
         </span>
       </span>

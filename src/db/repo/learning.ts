@@ -1,7 +1,7 @@
 import type { Table } from 'dexie'
 import { db, type RoadmapDB } from '@/db/db'
 import { alive, defined, patch, put, softDelete, stamp, type PatchChanges } from '@/db/repo/base'
-import { canConfirmMastery } from '@/domain/progress'
+import { skillDemonstrated } from '@/db/repo/evaluation'
 import type {
   Base, Criterion, Exercise, ItemState, LearningModule, Lesson, MasteryLevel, Origin, Skill, SkillDependency,
 } from '@/domain/types'
@@ -127,21 +127,24 @@ export function setCriterionMet(
 }
 
 /**
- * Confirme le niveau d'une compétence. « Maîtrisé » n'est accepté qu'après évaluation : tous les critères de maîtrise
- * atteints, preuve à l'appui. Sinon l'erreur est levée avant toute écriture.
+ * Confirme le niveau d'une compétence. « Maîtrisé » n'est accepté que si le moteur a démontré toutes les compétences
+ * évaluables du domaine (`skillDemonstrated`) ; ni critère coché ni preuve n'y suffit. La vérification se fait dans la
+ * transaction, et l'erreur est levée avant toute écriture.
  */
 export function confirmLevel(skillId: string, level: MasteryLevel, database: RoadmapDB = db): Promise<Skill> {
-  return database.transaction('rw', database.skills, database.criteria, async () => {
-    if (level === 'MAITRISE') {
-      const mastery = alive(await database.criteria.where('skillId').equals(skillId).toArray()).filter(
-        (c) => c.moduleId === null,
-      )
-      if (!canConfirmMastery(mastery)) {
-        throw new Error("Aucune compétence n'est marquée maîtrisée sans évaluation.")
+  return database.transaction(
+    'rw',
+    [
+      database.skills, database.competencies, database.competencyPolicies, database.competencyHistory,
+      database.assessments, database.evaluationRuns,
+    ],
+    async () => {
+      if (level === 'MAITRISE' && !(await skillDemonstrated(skillId, database))) {
+        throw new Error('Maîtrisé exige que toutes les compétences évaluables de ce domaine soient démontrées par le moteur.')
       }
-    }
-    return patch(database.skills, skillId, { level })
-  })
+      return patch(database.skills, skillId, { level })
+    },
+  )
 }
 
 /* ---------- CRUD ---------- */

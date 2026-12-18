@@ -325,6 +325,7 @@ export function convertAndroidBackup(json: unknown): { file: BackupFile; report:
       isFirmDeadline: t.isMovable === false,
       kind: 'libre',
       completedAt: t.completedAtMillis === null ? null : iso(t.completedAtMillis),
+      assessmentId: null,
     }
   })
 

@@ -192,3 +192,69 @@ describe('importBackup — garde du préchargement', () => {
     expect(await seedIfEmpty(target, new Date(2027, 1, 10))).toBe('skipped')
   })
 })
+
+describe('tables d\'évaluation (Dexie v2)', () => {
+  it('une sauvegarde v1 sans les nouvelles tables reste valide (réglages et tâches par défaut)', async () => {
+    const database = await setup()
+    const file = await exportData(database, new Date(2026, 11, 20))
+    const data = { ...file.data } as Record<string, unknown[]>
+    for (const t of ['competencies', 'assessments', 'assessmentVersions', 'submissions', 'evaluationRuns',
+      'competencyPolicies', 'competencyEvidence', 'competencyHistory']) delete data[t]
+    data.settings = (data.settings as Record<string, unknown>[]).map(({ correcteurUrl: _u, ...rest }) => rest)
+    data.tasks = (data.tasks as Record<string, unknown>[]).map(({ assessmentId: _a, ...rest }) => rest)
+    const parsed = parseBackup(JSON.stringify({ ...file, data }))
+    expect(parsed.kind).toBe('web')
+    if (parsed.kind !== 'web') return
+    expect((parsed.file.data.settings[0] as { correcteurUrl: string }).correcteurUrl).toBe('http://127.0.0.1:7357')
+    expect((parsed.file.data.tasks[0] as { assessmentId: unknown }).assessmentId).toBeNull()
+    const target = createDb('test-' + newId())
+    await importBackup(target, parsed, 'remplacer')
+    expect(await target.evaluationRuns.count()).toBe(0)
+    expect(await target.tasks.count()).toBe(data.tasks.length)
+  })
+
+  it('le jeton du correcteur n\'apparaît nulle part dans l\'export', async () => {
+    const database = await setup()
+    await database.settings.update('settings', { correcteurToken: 'jeton-secret-123' })
+    const file = await exportData(database, new Date(2026, 11, 20))
+    expect(JSON.stringify(file)).not.toContain('jeton-secret-123')
+    expect((file.data.settings[0] as { correcteurToken: unknown }).correcteurToken).toBeNull()
+  })
+
+  it.each(['remplacer', 'ajouter'] as const)('l\'import (%s) garde le jeton local, quel que soit le fichier', async (mode) => {
+    const source = await setup()
+    const file = await exportData(source, new Date(2026, 11, 20))
+    ;(file.data.settings[0] as { correcteurToken: unknown }).correcteurToken = 'jeton-du-fichier'
+    const target = await setup()
+    await target.settings.update('settings', { correcteurToken: 'jeton-local' })
+    await importBackup(target, parseBackup(JSON.stringify(file)), mode)
+    expect((await target.settings.get('settings'))?.correcteurToken).toBe('jeton-local')
+  })
+
+  it('l\'import sans jeton local n\'en crée pas à partir du fichier', async () => {
+    const source = await setup()
+    const file = await exportData(source, new Date(2026, 11, 20))
+    ;(file.data.settings[0] as { correcteurToken: unknown }).correcteurToken = 'jeton-du-fichier'
+    const target = createDb('test-' + newId())
+    await importBackup(target, parseBackup(JSON.stringify(file)), 'remplacer')
+    expect((await target.settings.get('settings'))?.correcteurToken ?? null).toBeNull()
+  })
+
+  it('l\'export inclut evaluationRuns et l\'aller-retour les restitue', async () => {
+    const database = await setup()
+    const run = {
+      id: 'run-1', createdAt: 'x', updatedAt: 'x', deletedAt: null, origin: 'utilisateur' as const,
+      submissionId: 's', assessmentId: 'a', versionId: 'v', contentHash: 'h', status: 'ERREUR_MOTEUR' as const,
+      results: [], score: null, problems: [], engineError: { code: 'interrompue' as const, message: 'interrompue' },
+      tools: {}, startedAt: 'x', finishedAt: 'y',
+    }
+    await database.evaluationRuns.put(run)
+    const file = await exportData(database, new Date(2026, 11, 20))
+    expect(file.data.evaluationRuns).toEqual([run])
+    const parsed = parseBackup(JSON.stringify(file))
+    expect(parsed.kind).toBe('web')
+    const target = createDb('test-' + newId())
+    await importBackup(target, parsed, 'remplacer')
+    expect(await target.evaluationRuns.toArray()).toEqual([run])
+  })
+})

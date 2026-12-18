@@ -7,6 +7,8 @@ import {
   confirmLevel, createCriterion, listCriteria, listDependencies, listExercises, listLessons, listModules, listSkills,
   updateSkill,
 } from '@/db/repo/learning'
+import { competencyStatus, listAssessments, listCompetencies, skillDemonstrated } from '@/db/repo/evaluation'
+import { COMPETENCY_STATUS_LABELS } from '@/engine/types'
 import { moduleProgress, suggestLevel } from '@/domain/progress'
 import { MASTERY_LABELS, SKILL_PRIORITY_LABELS, type MasteryLevel, type Resource } from '@/domain/types'
 import Badge from '@/ui/Badge'
@@ -65,7 +67,16 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
       listSkills(database), listDependencies(database), listModules(undefined, database), listLessons(database),
       listExercises(database), listCriteria(database),
     ])
-    return { skills, deps, modules, lessons, exercises, criteria }
+    const competencies = await listCompetencies(skillId, database)
+    const evaluable = await Promise.all(
+      competencies.map(async (competency) => ({
+        competency,
+        ...(await competencyStatus(competency.id, database)),
+        assessments: await listAssessments(competency.id, database),
+      })),
+    )
+    const demonstrated = await skillDemonstrated(skillId, database)
+    return { skills, deps, modules, lessons, exercises, criteria, evaluable, demonstrated }
   }, [database, skillId])
   if (!data) return <div role="status" className="nova-kicker">Chargement…</div>
 
@@ -97,7 +108,6 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
     exercisesValidated: exercises.filter((e) => e.state === 'VALIDE').length,
     moduleCriteriaMet: moduleCriteria.filter((c) => c.met).length,
     moduleCriteriaTotal: moduleCriteria.length,
-    masteryCriteria: mastery,
   })
 
   const validated = exercises.filter((e) => e.state === 'VALIDE').length
@@ -125,6 +135,7 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
               <Editable value={skill.title} label="le titre de la compétence" onSave={(title) => void updateSkill(skill.id, { title }, database)} />
             </h1>
             <div className="skill-meta">
+              {skill.level === 'MAITRISE' && !data.demonstrated ? <Badge tone="warn">Maîtrisé (non démontré)</Badge> : null}
               <Badge>{`Priorité ${SKILL_PRIORITY_LABELS[skill.priority].toLowerCase()}`}</Badge>
               <span className="roadmap-hint">{plural(modules.length, 'module', 'modules')}</span>
               <OriginMark origin={skill.origin} />
@@ -155,7 +166,7 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
           </div>
         </div>
         <Ladder current={skill.level} suggested={suggested} />
-        <LevelConfirm current={skill.level} suggested={suggested} onConfirm={async (level) => void (await confirmLevel(skill.id, level, database))} />
+        <LevelConfirm current={skill.level} suggested={suggested} masteryAllowed={data.demonstrated} onConfirm={async (level) => void (await confirmLevel(skill.id, level, database))} />
         <p className="skill-note">
           Note d’évaluation :{' '}
           <Editable
@@ -166,6 +177,39 @@ export default function SkillDetail({ database = db }: { database?: RoadmapDB })
             onSave={(evaluationNote) => void updateSkill(skill.id, { evaluationNote }, database)}
           />
         </p>
+      </section>
+
+      <section className="panel" aria-label="Compétences évaluables">
+        <h2 className="panel-title">Compétences évaluables</h2>
+        {data.evaluable.length === 0 ? (
+          <p className="roadmap-hint">
+            Aucune épreuve pour ce domaine pour l’instant : il ne peut pas encore être déclaré Maîtrisé.
+          </p>
+        ) : (
+          <ul className="item-list">
+            {data.evaluable.map((e) => (
+              <li key={e.competency.id}>
+                <strong>{e.competency.title}</strong> <Badge tone={e.status === 'MAITRISEE' ? 'ok' : 'neutral'}>{COMPETENCY_STATUS_LABELS[e.status]}</Badge>
+                {e.unmet.length > 0 ? (
+                  <ul className="roadmap-hint">
+                    {e.unmet.map((u) => <li key={u}>{u}</li>)}
+                  </ul>
+                ) : null}
+                {e.assessments.length > 0 ? (
+                  <p className="roadmap-hint">
+                    Épreuves :{' '}
+                    {e.assessments.map((a, i) => (
+                      <span key={a.id}>
+                        {i > 0 ? ', ' : ''}
+                        <Link to={`/evaluations/${a.id}`}>{a.title}</Link>
+                      </span>
+                    ))}
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="panel skill-resources" aria-label="Ressources">

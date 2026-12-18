@@ -241,6 +241,7 @@ export function buildSeed(now: Date = new Date()): SeedData {
       isFirmDeadline: false,
       kind: t.kind,
       completedAt: null,
+      assessmentId: null,
     }, 'propose', ts))
   }
 

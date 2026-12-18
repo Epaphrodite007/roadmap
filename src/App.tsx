@@ -5,6 +5,10 @@ import { recoverInterruptedRuns } from '@/db/repo/evaluation'
 import { seedEvaluationContent } from '@/evaluation/seedEvaluation'
 import { seedIfEmpty } from '@/seed/seed'
 import AppShell from '@/shell/AppShell'
+import AssessmentPage from '@/pages/evaluations/AssessmentPage'
+import AttemptCompare from '@/pages/evaluations/AttemptCompare'
+import EvaluationsPage from '@/pages/evaluations/EvaluationsPage'
+import RunReport from '@/pages/evaluations/RunReport'
 import Dashboard from '@/pages/dashboard/Dashboard'
 import RoadmapPage from '@/pages/roadmap/RoadmapPage'
 import SettingsPage from '@/pages/settings/SettingsPage'
@@ -74,6 +78,10 @@ export default function App() {
           <Route path="/taches" element={<TasksPage />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/roadmap/:skillId" element={<SkillDetail />} />
+          <Route path="/evaluations" element={<EvaluationsPage />} />
+          <Route path="/evaluations/rapport/:runId" element={<RunReport />} />
+          <Route path="/evaluations/comparer/:runA/:runB" element={<AttemptCompare />} />
+          <Route path="/evaluations/:assessmentId" element={<AssessmentPage />} />
           <Route path="/parametres" element={<SettingsPage />} />
         </Route>
       </Routes>

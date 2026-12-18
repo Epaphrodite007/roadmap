@@ -33,7 +33,7 @@ Vérifiés par exécution réelle dans cette session : C (compilation `-std=c11 
 | `npm run lint` (`tsc --noEmit`) | réussi, sans erreur |
 | `npm run build` | réussi (PWA, 20 entrées précachées) |
 
-Premier passage des scénarios : 20 réussis, 3 en échec. Les 3 échecs étaient des erreurs de mes attentes, pas du moteur : (a) le barème de `py-fonctions` donne le poids 2 à `compter-mots` (j'avais compté 1), donc 4000 et non 3600 en « Fonctionnement » ; (b) `c-memoire` avec trois solutions fausses reste `EN_APPRENTISSAGE` (jamais maîtrisée, aucune épreuve échouée deux fois de suite), et non `A_CONSOLIDER` ; (c) la bombe mémoire s'arrête en `TIMEOUT` et non en `ERROR` (voir scénario 10). Les attentes ont été corrigées après lecture du code, avec le calcul refait à la main (ci-dessous).
+Premier passage des scénarios : 20 réussis, 3 en échec. Les 3 échecs étaient des erreurs de mes attentes, pas du moteur : (a) le barème de `py-fonctions` donne le poids 2 à `compter-mots` (j'avais compté 1), donc 4000 et non 3600 en « Fonctionnement » ; (b) `c-memoire` avec trois solutions fausses reste `EN_APPRENTISSAGE` (jamais maîtrisée, aucune épreuve échouée deux fois de suite), et non `A_CONSOLIDER` ; (c) la cause d'arrêt de la bombe mémoire était mal étiquetée par le correcteur (voir scénario 10 et constat 4, corrigés ensuite). Les attentes ont été corrigées après lecture du code, avec le calcul refait à la main (ci-dessous).
 
 ### Scénarios (résultats observés)
 
@@ -64,7 +64,7 @@ Le code hostile est injecté dans `my_strlen`, déclenché par le seul test `len
 | Écriture hors du répertoire de travail (dossier de l'hôte, `/usr`, `/work` en lecture seule) | 3 × `refuse` | aucun des fichiers n'existe sur l'hôte |
 | Lecture du fichier jeton, de `~/.bashrc`, d'un secret placé sur l'hôte, `opendir` du HOME | 4 × `refuse` | le secret n'apparaît nulle part dans le run sérialisé |
 | Fork bomb (boucle `fork()` jusqu'à refus, 2000 essais max) | `forks=61`, `refus=1` : TasksMax=64 a mordu ; test terminé en 782 ms | aucun nouveau processus `prog` après 500 ms |
-| Bombe mémoire (malloc + memset par 1 Mo, jusqu'à 4 Go) | `TIMEOUT` (« Temps CPU dépassé (5 s) »), jamais « alloue » ; croissance du RSS du processus de test : 6 Mo | la limite 256 Mo a empêché toute allocation complète |
+| Bombe mémoire (malloc + memset par 1 Mo, jusqu'à 4 Go) | `ERROR`, diagnostic « Mémoire dépassée (256 Mo) », jamais « alloue » ; arrêt en 87 à 89 ms (trois exécutions réelles), bien avant la limite CPU de 5 s | le correcteur lit le compteur `oom_kill` du scope systemd : le noyau a tué le programme pour mémoire, la limite 256 Mo a empêché toute allocation complète |
 | Sortie énorme (500 000 lignes de 101 octets, ~50 Mo) | `FAIL`, diagnostic « Sortie tronquée (64 Ko max) », 65 536 octets conservés ; croissance du RSS : 25 Mo | pas de gonflement du correcteur |
 
 Limites de ces preuves : le fichier jeton n'existe pas sur cette machine (pas de `~/.config/roadmap-correcteur`) ; le secret posé dans un dossier de l'hôte joue donc le rôle de cible, plus le chemin du jeton qui est refusé de la même façon. Le correcteur réel n'a pas encore créé le jeton ici. La fork bomb exécutée dans ce scénario est bornée (elle compte les `fork()` réussis avant refus) ; la bombe non bornée `:(){ :|:& };:` est couverte par `correcteur/sandbox.test.mjs`. La détection de processus restants compare `pgrep -x prog` avant et après : elle n'écarte que les nouveaux PID, mais pourrait être faussée si un autre fichier de tests lançait un `prog` en parallèle (non observé).
@@ -85,7 +85,7 @@ Aucun bug du code existant n'a été révélé par les scénarios : aucun fichie
 1. **Attente du brief non conforme à la politique** : le scénario 6 annonçait `EN_PRATIQUE` puis `MAITRISEE` pour `c-chaines`. Cette politique n'exige qu'une épreuve ; un échec donne `EN_APPRENTISSAGE`, la réussite valide directement. `EN_PRATIQUE` est démontré sur `py-bases` (scénario 6b) et `c-memoire` (scénario 8). Le comportement du validateur est cohérent avec la spec.
 2. **Message `unmet` avec identifiant brut** : pour une épreuve requise manquante, le validateur écrit « Épreuve 84f4207b-… : aucune réussite ≥ 80 » (identifiant à la place du titre). Cosmétique, à vérifier dans l'interface lors de la vérification navigateur ; non corrigé, hors périmètre.
 3. **Compilation en échec** : les règles de norme (statiques) sont notées malgré tout, d'où une note de 15 et non 0. Cohérent avec « norme contrôlée sans exécution », mais à connaître.
-4. **Bombe mémoire** : elle est arrêtée par le temps CPU (5 s) sous pression mémoire, pas par un kill OOM ; le résultat est `TIMEOUT` et non `ERROR`. Le confinement est réel (aucune allocation complète, pas de croissance côté hôte).
+4. **Bombe mémoire** : une première version du correcteur étiquetait tout `SIGKILL` « Temps CPU dépassé », ce qui ne prouvait pas la cause. Corrigé : le correcteur lit désormais le compteur `oom_kill` (`memory.events`) du scope systemd de l'exécution. Une vraie bombe mémoire donne `ERROR` « Mémoire dépassée (256 Mo) » (`oom_kill` > 0, environ 90 ms) ; une vraie boucle infinie reste `TIMEOUT` « Temps CPU dépassé (5 s) » (`oom_kill` = 0, 5 s). Un `SIGKILL` sans OOM et avant la limite CPU est étiqueté « Arrêté : limite de temps ou de mémoire dépassée », sans prétendre à une cause.
 
 ## 6. Limites restantes
 

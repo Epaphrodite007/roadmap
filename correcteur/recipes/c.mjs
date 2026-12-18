@@ -12,13 +12,14 @@ import {
   resultatExec,
   testsExecutables,
   tronquer,
+  verifierOutils,
 } from './commun.mjs'
 
 const LIMITE_DIAGNOSTIC_GCC = 4096
 const DIAGNOSTIC_MAIN = 'Ton fichier ne doit pas contenir de main'
 // valgrind ralentit le programme de 20 à 50 fois : le contrôle de performance
 // reste l'exécution native (5 s), valgrind reçoit 30 s de CPU comme d'horloge.
-const LIMITES_VALGRIND = { cpuSeconds: 30, wallMs: 30000 }
+const LIMITES_VALGRIND = { cpuSeconds: 30, wallMs: 30000, memoryMo: 512 }
 
 /** Compile tous les .c du répertoire (élève puis support) en ./prog. */
 async function compiler(workdir, recipe, nomsC) {
@@ -29,7 +30,7 @@ async function compiler(workdir, recipe, nomsC) {
     cpuSeconds: 10,
     wallMs: 20000,
     outputLimit: LIMITE_SORTIE,
-  }, { outilRecette: true })
+  })
   if (r.exitCode === 0 && !r.timedOut) {
     return { ok: true, diagnostic: tronquer(r.stderr, LIMITE_DIAGNOSTIC_GCC) }
   }
@@ -64,11 +65,12 @@ async function verifierMemoire(workdir, test, resultat, optionsValgrind) {
       '--error-exitcode=99', '-q', ...optionsValgrind, './prog', ...test.argv,
     ],
     stdin: test.stdin,
-    ...LIMITES_VALGRIND,
+    cpuSeconds: LIMITES_VALGRIND.cpuSeconds,
+    wallMs: LIMITES_VALGRIND.wallMs,
     memoryMax: '512M',
     outputLimit: LIMITE_SORTIE,
     readOnlyWorkdir: true,
-  }, { outilRecette: true })
+  })
   if (r.exitCode === 99) {
     const lignes = lignesValgrind(r.stderr)
     return {
@@ -98,6 +100,7 @@ export async function runRecipe(request, { optionsValgrind = [] } = {}) {
   if (aExecuter.some((t) => t.memcheck)) await exigerOutil('valgrind')
 
   return withTempDir(async (workdir) => {
+    await verifierOutils(workdir, aExecuter.some((t) => t.memcheck) ? ['gcc', 'valgrind'] : ['gcc'])
     await ecrireFichiers(workdir, files)
     await ecrireFichiers(workdir, recipe.support)
     const nomsC = [...new Set([...files, ...recipe.support].map((f) => f.name))]

@@ -158,6 +158,29 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
       expect(r.sandboxError).toBeNull()
       expect(r.exitCode).not.toBe(0)
       expect(r.stdout).not.toContain('alloue')
+      // Le noyau a bien tué pour mémoire (compteur oom_kill du scope), pas pour le CPU.
+      expect(r.oomKills).toBeGreaterThan(0)
+    })
+  })
+
+  it('bombe mémoire progressive : oomKills > 0, bien avant la limite CPU', async () => {
+    await withTempDir(async (workdir) => {
+      const r = await runSandboxed({
+        workdir,
+        argv: ['python3', '-I', '-c', 'l = []\nwhile True: l.append(bytearray(1 << 20))'],
+      })
+      expect(r.sandboxError).toBeNull()
+      expect(r.oomKills).toBeGreaterThan(0)
+      expect(r.timedOut).toBe(false)
+      expect(r.durationMs).toBeLessThan(4000)
+    })
+  })
+
+  it('code qui se tue lui-même par SIGKILL : oomKills = 0', async () => {
+    await withTempDir(async (workdir) => {
+      const r = await runSandboxed({ workdir, argv: ['python3', '-I', '-c', 'import os; os.kill(os.getpid(), 9)'] })
+      expect(r.signal).toBe('SIGKILL')
+      expect(r.oomKills).toBe(0)
     })
   })
 
@@ -201,6 +224,7 @@ describe.skipIf(!sandboxOk)('sandbox (bubblewrap + systemd-run + prlimit)', () =
       expect(Date.now() - debut).toBeLessThan(3000)
       expect(r.timedOut).toBe(false)
       expect(r.signal).not.toBeNull()
+      expect(r.oomKills).toBe(0)
     })
   })
 

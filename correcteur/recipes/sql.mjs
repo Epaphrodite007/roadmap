@@ -16,6 +16,7 @@ import {
   exigerOutil,
   testsExecutables,
   tronquer,
+  verifierOutils,
 } from './commun.mjs'
 
 const FICHIER_REQUETE = 'requete.sql'
@@ -36,7 +37,7 @@ async function executerTest(workdir, recipe, userSql, test) {
     ...LIMITES_TEST,
     outputLimit: LIMITE_SORTIE,
     readOnlyWorkdir: true,
-  }, { outilRecette: true })
+  })
   const base = { testId: test.id, obtained: r.stdout, durationMs: r.durationMs }
   const classe = classerExecution(r, { ...LIMITES_TEST, python: true })
   if (classe) return { ...base, ...classe }
@@ -66,6 +67,7 @@ export async function runRecipe(request) {
   const aExecuter = testsExecutables(tests)
 
   return withTempDir(async (workdir) => {
+    await verifierOutils(workdir, ['python3'])
     // Seul le script fixe est monté : la requête passe par stdin, jamais par le disque.
     await ecrireFichiers(workdir, [{ name: 'sql_runner.py', content: runner }])
     const results = []

@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { HAS_SANDBOX, withTempDir } from './sandbox.mjs'
-import { executer } from './recipes/commun.mjs'
+import { verifierOutils } from './recipes/commun.mjs'
 import { runRecipe as runC } from './recipes/c.mjs'
 import { runRecipe as runPython } from './recipes/python.mjs'
 import { runRecipe as runSql } from './recipes/sql.mjs'
@@ -276,18 +276,26 @@ describe.skipIf(!sandboxOk)('recette SQL', () => {
 })
 
 describe.skipIf(!sandboxOk)('outil de recette introuvable dans la sandbox', () => {
-  it('exit 127 d\'un outil de recette → SandboxFailure ; pour ./prog, résultat ordinaire', async () => {
+  it('la sonde d\'un outil absent → SandboxFailure ; un outil présent passe', async () => {
     await withTempDir(async (workdir) => {
-      await expect(
-        executer({ workdir, argv: ['outil-roadmap-inexistant'] }, { outilRecette: true }),
-      ).rejects.toMatchObject({
+      await expect(verifierOutils(workdir, ['sh'])).resolves.toBeUndefined()
+      await expect(verifierOutils(workdir, ['outil-roadmap-inexistant'])).rejects.toMatchObject({
         name: 'SandboxFailure',
         message: 'Outil de la recette introuvable dans la sandbox : outil-roadmap-inexistant',
       })
-      // Programme de l'élève absent (il a pu effacer son binaire) : 127 ordinaire.
-      const r = await executer({ workdir, argv: ['./prog'] })
-      expect(r.exitCode).toBe(127)
-      expect(r.stderr).toMatch(/not found/)
     })
+  })
+
+  it('code élève qui sort en 127 avec « not found » : résultat noté, jamais une erreur moteur', async () => {
+    const requete = requeteSomme('somme_correct.py')
+    requete.files = [{
+      name: 'somme.py',
+      content: "import sys\nsys.stderr.write('sh: 1: exec: outil: not found\\n')\nsys.exit(127)\n",
+    }]
+    const r = await runPython(requete)
+    for (const t of r.results) {
+      expect(t.status).toBe('FAIL')
+      expect(t.diagnostic).toBe('Sortie différente de la sortie attendue')
+    }
   })
 })

@@ -38,6 +38,22 @@ function envLanceur() {
 const LANCEUR = 'printf D >&3 && exec 3>&- && exec "$@"'
 const FD_DEMARRAGE = 3
 
+// Enveloppe exécutée dans le scope systemd, autour de prlimit/bwrap (hors sandbox) :
+// lance la chaîne, puis lit le compteur oom_kill de `memory.events` du scope et le
+// transmet au correcteur sur le descripteur 4. Le noyau tue pour mémoire ; avec
+// OOMPolicy=continue systemd n'arrête pas le scope, donc cette enveloppe survit et
+// lit le compteur. Le descripteur 4 est fermé pour la chaîne (`4>&-`) : le code
+// de l'élève ne peut ni l'écrire ni falsifier le compteur.
+const ENVELOPPE = [
+  'cg=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)',
+  '"$@" 4>&-',
+  'rc=$?',
+  'n=$(while read -r k v; do [ "$k" = oom_kill ] && echo "$v"; done < "$cg/memory.events" 2>/dev/null)',
+  'printf "%s" "${n:-?}" >&4',
+  'exit $rc',
+].join('; ')
+const FD_OOM = 4
+
 /** Construit la ligne de commande complète, dans l'ordre imposé. */
 function construireCommande({ workdir, argv, cpuSeconds, memoryMax, tasksMax, fsizeBytes, readOnlyWorkdir }) {
   return [
@@ -45,7 +61,9 @@ function construireCommande({ workdir, argv, cpuSeconds, memoryMax, tasksMax, fs
     '-p', `TasksMax=${tasksMax}`,
     '-p', `MemoryMax=${memoryMax}`,
     '-p', 'MemorySwapMax=0',
+    '-p', 'OOMPolicy=continue',
     '--',
+    '/usr/bin/sh', '-c', ENVELOPPE, 'sh',
     'prlimit', `--cpu=${cpuSeconds}`, `--fsize=${fsizeBytes}`, '--core=0', '--',
     'bwrap',
     '--unshare-all', '--die-with-parent', '--new-session', '--clearenv',
@@ -107,6 +125,9 @@ function collecteur(limite) {
  *
  * `sandboxError` : message français quand la sandbox n'a pas pu démarrer le
  * programme (bus systemd injoignable, montage bwrap impossible…), null sinon.
+ * `oomKills` : nombre de processus tués par le noyau pour dépassement de
+ * mémoire pendant l'exécution (compteur `oom_kill` du scope), ou null si le
+ * compteur n'a pas pu être lu (par exemple chaîne tuée par le minuteur horloge).
  * Un programme introuvable dans la sandbox donne exit 127 et sandboxError null. C'est une erreur moteur, jamais un échec du programme.
  */
 export async function runSandboxed({
@@ -137,7 +158,7 @@ export async function runSandboxed({
     // detached : le processus devient chef d'un groupe, que le minuteur tue en entier.
     const enfant = spawn(cmd, args, {
       detached: true,
-      stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe', 'pipe', 'pipe'],
       env: envLanceur(),
     })
     const sortie = collecteur(outputLimit)
@@ -145,6 +166,7 @@ export async function runSandboxed({
     let timedOut = false
     let fini = false
     let demarre = false
+    let compteurOom = ''
 
     const tuerGroupe = () => {
       try {
@@ -163,6 +185,9 @@ export async function runSandboxed({
     enfant.stderr.on('data', (b) => erreur.ajouter(b))
     enfant.stdio[FD_DEMARRAGE].on('data', () => {
       demarre = true
+    })
+    enfant.stdio[FD_OOM].on('data', (b) => {
+      compteurOom += b.toString('utf8')
     })
     // Le programme peut ne pas lire son entrée : EPIPE n'est pas une erreur moteur.
     enfant.stdin.on('error', () => {})
@@ -197,6 +222,7 @@ export async function runSandboxed({
         stdout: sortie.texte(),
         stderr,
         timedOut,
+        oomKills: /^\d+$/.test(compteurOom) ? Number(compteurOom) : null,
         truncated: sortie.tronque || erreur.tronque,
         durationMs: Date.now() - debut,
       })

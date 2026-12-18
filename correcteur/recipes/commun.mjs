@@ -59,14 +59,8 @@ export async function ecrireFichiers(dir, fichiers) {
   }
 }
 
-/**
- * runSandboxed, mais toute défaillance de la sandbox devient une SandboxFailure.
- * `outilRecette` : argv[0] est un outil de la recette (gcc, python3, valgrind),
- * pas le programme de l'élève. S'il est introuvable dans la sandbox (exit 127,
- * « not found »), c'est une erreur moteur. Pour ./prog, 127 reste un résultat
- * ordinaire : l'élève peut effacer son propre binaire.
- */
-export async function executer(options, { outilRecette = false } = {}) {
+/** runSandboxed, mais toute défaillance de la sandbox devient une SandboxFailure. */
+export async function executer(options) {
   let r
   try {
     r = await runSandboxed(options)
@@ -74,10 +68,30 @@ export async function executer(options, { outilRecette = false } = {}) {
     throw new SandboxFailure(err.message)
   }
   if (r.sandboxError !== null) throw new SandboxFailure(r.sandboxError)
-  if (outilRecette && r.exitCode === 127 && /not found/i.test(r.stderr)) {
-    throw new SandboxFailure(`Outil de la recette introuvable dans la sandbox : ${options.argv[0]}`)
-  }
   return r
+}
+
+/**
+ * Sonde, dans la sandbox et AVANT tout code élève, que chaque outil de la
+ * recette (gcc, python3, valgrind) y est trouvable (`command -v`). C'est le
+ * seul endroit où l'absence d'un outil devient une SandboxFailure : après la
+ * sonde, un exit 127 d'une exécution est un résultat ordinaire du programme
+ * de l'élève (il peut sortir en 127 et écrire « not found » sur stderr).
+ */
+export async function verifierOutils(workdir, outils) {
+  for (const outil of outils) {
+    const r = await executer({
+      workdir,
+      argv: ['sh', '-c', 'command -v "$1" >/dev/null', 'sh', outil],
+      cpuSeconds: 5,
+      wallMs: 10000,
+      outputLimit: 4096,
+      readOnlyWorkdir: true,
+    })
+    if (r.exitCode !== 0) {
+      throw new SandboxFailure(`Outil de la recette introuvable dans la sandbox : ${outil}`)
+    }
+  }
 }
 
 /** Tronque un diagnostic à `max` octets UTF-8 environ (coupe sur un caractère entier). */
@@ -98,20 +112,25 @@ export function derniereLigne(texte) {
  * Renvoie { status, diagnostic } si le statut est déjà décidé, sinon null.
  * Ordre : temps dépassé → plantage → exception Python (si `python`) → sortie tronquée.
  *
- * La limite CPU (prlimit, soft = hard) tue le programme par SIGKILL (ou
- * SIGXCPU) avant le minuteur horloge : c'est un temps dépassé, pas un plantage.
+ * Cause d'un SIGKILL, du plus sûr au moins sûr :
+ * - le noyau a tué pour mémoire (compteur oom_kill du scope, `r.oomKills`) →
+ *   ERROR « Mémoire dépassée » ;
+ * - SIGXCPU, ou durée ≥ limite CPU (prlimit tue alors à la limite) → TIMEOUT CPU ;
+ * - SIGKILL plus tôt, sans OOM : cause inconnue, jamais présentée comme du CPU.
  * Le minuteur horloge, lui, donne timedOut.
  */
-export function classerExecution(r, { cpuSeconds, wallMs, python = false }) {
+export function classerExecution(r, { cpuSeconds, wallMs, memoryMo = 256, python = false }) {
   if (r.timedOut) {
     return { status: 'TIMEOUT', diagnostic: `Temps dépassé (${wallMs / 1000} s d'horloge)` }
   }
-  if (r.signal === 'SIGKILL' || r.signal === 'SIGXCPU') {
+  if (r.oomKills > 0) {
+    return { status: 'ERROR', diagnostic: `Mémoire dépassée (${memoryMo} Mo)` }
+  }
+  if (r.signal === 'SIGXCPU' || (r.signal === 'SIGKILL' && r.durationMs >= cpuSeconds * 1000)) {
     return { status: 'TIMEOUT', diagnostic: `Temps CPU dépassé (${cpuSeconds} s)` }
   }
-  if (r.exitCode === null && r.signal === 'SIGTERM') {
-    // Scope systemd arrêté après l'OOM killer (OOMPolicy=stop).
-    return { status: 'ERROR', diagnostic: 'Plantage (SIGTERM : mémoire dépassée ?)' }
+  if (r.signal === 'SIGKILL') {
+    return { status: 'ERROR', diagnostic: 'Arrêté : limite de temps ou de mémoire dépassée' }
   }
   if (r.signal !== null) {
     return { status: 'ERROR', diagnostic: `Plantage (${r.signal})` }

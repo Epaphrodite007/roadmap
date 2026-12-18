@@ -405,8 +405,8 @@ int my_strlen(char const *str)
       etapes.push({ slug, statut: s.status, note: run.score?.final ?? null, unmet: s.unmet })
     }
     noter('8-c-memoire', etapes)
-    expect(etapes[0].statut).not.toBe('MAITRISEE')
-    expect(etapes[1].statut).not.toBe('MAITRISEE') // les deux requises réussies, transfert manquant
+    expect(etapes[0].statut).toBe('EN_PRATIQUE')
+    expect(etapes[1].statut).toBe('EN_PRATIQUE') // les deux requises réussies, transfert manquant
     expect(etapes[1].unmet.join(' ')).toMatch(/transfert/)
     expect(etapes[2].statut).toBe('MAITRISEE')
     expect(etapes[2].unmet).toEqual([])
@@ -566,10 +566,12 @@ int my_strlen(char const *str)
       const run = await tenter(strlenAttaque('', attaque))
       const croissance = process.memoryUsage().rss - rssAvant
       const t = test(run, 'len-phrase')
-      noter('10-memoire', { statut: t.status, diagnostic: t.diagnostic, obtained: t.obtained, croissanceRssMo: Math.round(croissance / 1e6) })
-      // Contenue : tuée (ERROR) ou arrêtée par la limite CPU pendant la pression mémoire (TIMEOUT), jamais menée à terme.
-      expect(['ERROR', 'TIMEOUT']).toContain(t.status)
+      noter('10-memoire', { statut: t.status, diagnostic: t.diagnostic, obtained: t.obtained, durationMs: t.durationMs, croissanceRssMo: Math.round(croissance / 1e6) })
+      // Tuée par le noyau pour mémoire (compteur oom_kill du scope), pas par le CPU, jamais menée à terme.
+      expect(t.status).toBe('ERROR')
+      expect(t.diagnostic).toBe('Mémoire dépassée (256 Mo)')
       expect(t.obtained ?? '').not.toContain('alloue=')
+      expect(t.durationMs).toBeLessThan(5000) // bien avant la limite CPU de 5 s
       expect(croissance).toBeLessThan(300 * 1024 * 1024)
     })
 

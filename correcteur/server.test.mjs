@@ -2,6 +2,7 @@
 // l'isolation est passée en paramètre. Les tests de bout en bout utilisent la
 // vraie sandbox et sont ignorés si elle est indisponible.
 import { readFileSync } from 'node:fs'
+import net from 'node:net'
 import { mkdtemp, rm, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -135,6 +136,54 @@ describe('serveur du correcteur', () => {
     const r = await post(base, inconnu)
     expect(r.status).toBe(400)
     expect((await r.json()).erreur).toBe('soumission-invalide')
+  })
+
+  /** Envoie une requête HTTP brute (cible non normalisée) et renvoie le code de statut. */
+  const brute = (base, cible, entetes = '') =>
+    new Promise((resolve, reject) => {
+      const sock = net.connect(Number(new URL(base).port), '127.0.0.1', () => {
+        sock.write(`GET ${cible} HTTP/1.1\r\nHost: x\r\n${entetes}Connection: close\r\n\r\n`)
+      })
+      let recu = ''
+      sock.on('data', (d) => { recu += d })
+      sock.on('end', () => resolve(Number(/^HTTP\/1\.1 (\d+)/.exec(recu)?.[1])))
+      sock.on('error', reject)
+    })
+
+  it('cible d\'URL malformée : 401 avant authentification, 400 après', async () => {
+    const base = await demarrer()
+    expect(await brute(base, '//')).toBe(401)
+    expect(await brute(base, '//', `Authorization: Bearer ${TOKEN}\r\n`)).toBe(400)
+  })
+
+  it('plus de 200 tests → 400', async () => {
+    const base = await demarrer()
+    const tests = Array.from({ length: 201 }, (_, i) => ({ id: `t${i}` }))
+    const r = await post(base, { ...requeteC(), tests })
+    expect(r.status).toBe(400)
+    expect((await r.json()).erreur).toBe('soumission-invalide')
+    const ok = await demarrer({ executeur: async () => ({ compile: null, results: [] }) })
+    expect((await post(ok, { ...requeteC(), tests: tests.slice(0, 200) })).status).toBe(200)
+  })
+
+  it('file d\'attente pleine (1 en cours + 8 en attente) → 503 file-pleine', async () => {
+    let liberer
+    const barriere = new Promise((r) => { liberer = r })
+    let appels = 0
+    const base = await demarrer({ executeur: async () => { appels += 1; await barriere; return { compile: null, results: [] } } })
+    const acceptees = Array.from({ length: 9 }, () => post(base, requeteC()))
+    for (let i = 0; i < 100 && appels === 0; i++) await new Promise((r) => setTimeout(r, 20))
+    expect(appels).toBe(1)
+    await new Promise((r) => setTimeout(r, 200)) // les 8 autres sont en file
+    const refusee = await post(base, requeteC())
+    expect(refusee.status).toBe(503)
+    const corpsRefus = await refusee.json()
+    expect(corpsRefus.erreur).toBe('file-pleine')
+    expect(corpsRefus.message).toMatch(/File d'attente pleine/)
+    liberer()
+    expect((await Promise.all(acceptees)).map((r) => r.status)).toEqual(Array(9).fill(200))
+    // La file s'est vidée : une nouvelle requête passe.
+    expect((await post(base, requeteC())).status).toBe(200)
   })
 
   it('/sante renvoie isolation', async () => {

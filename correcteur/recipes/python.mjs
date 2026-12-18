@@ -11,6 +11,7 @@ import {
   exigerOutil,
   resultatExec,
   testsExecutables,
+  verifierOutils,
 } from './commun.mjs'
 
 export async function runRecipe(request) {
@@ -22,6 +23,7 @@ export async function runRecipe(request) {
   const aExecuter = testsExecutables(tests)
 
   return withTempDir(async (workdir) => {
+    await verifierOutils(workdir, ['python3'])
     await ecrireFichiers(workdir, files)
     await ecrireFichiers(workdir, recipe.support)
     const results = []
@@ -33,7 +35,7 @@ export async function runRecipe(request) {
         ...LIMITES_TEST,
         outputLimit: LIMITE_SORTIE,
         readOnlyWorkdir: true,
-      }, { outilRecette: true })
+      })
       results.push(resultatExec(test, r, { python: true }))
     }
     return { compile: null, results }

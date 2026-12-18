@@ -18,6 +18,8 @@ const ORIGINES_PAR_DEFAUT = ['http://localhost:5173', 'http://localhost:4173']
 const LIMITE_CORPS = 1024 * 1024
 const LIMITE_SOUMISSION = 200 * 1024
 const MAX_FICHIERS = 20
+const MAX_TESTS = 200
+const MAX_EN_ATTENTE = 8
 const NOM_VALIDE = /^[A-Za-z0-9_.-]{1,64}$/
 const RECETTES = { c: runC, python: runPython, sql: runSql }
 
@@ -83,6 +85,9 @@ function valider(corps) {
   if (files.length > MAX_FICHIERS) {
     throw new SoumissionInvalide(`Trop de fichiers (${files.length}, maximum ${MAX_FICHIERS})`)
   }
+  if (tests.length > MAX_TESTS) {
+    throw new SoumissionInvalide(`Trop de tests (${tests.length}, maximum ${MAX_TESTS})`)
+  }
   let taille = 0
   for (const f of files) {
     if (f === null || typeof f !== 'object' || typeof f.name !== 'string' || typeof f.content !== 'string') {
@@ -144,6 +149,7 @@ function lireCorps(req) {
 export function createServer({ token, origins = ORIGINES_PAR_DEFAUT, isolation, tools, details = [], executeur = dispatcher }) {
   const autorisees = new Set(origins)
   let file = Promise.resolve()
+  let enCours = 0 // exécution en cours + requêtes en attente
 
   const repondre = (res, code, corps, entetes = {}) => {
     const texte = JSON.stringify(corps)
@@ -159,7 +165,6 @@ export function createServer({ token, origins = ORIGINES_PAR_DEFAUT, isolation, 
       cors['access-control-allow-origin'] = origine
       cors.vary = 'Origin'
     }
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1')
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
@@ -178,6 +183,14 @@ export function createServer({ token, origins = ORIGINES_PAR_DEFAUT, isolation, 
     const recu = entete.startsWith('Bearer ') ? entete.slice(7) : ''
     if (!jetonValide(token, recu)) return repondre(res, 401, { erreur: 'jeton-refuse' }, cors)
 
+    // Cible analysée seulement après le jeton : une cible malformée sans jeton reste un 401.
+    let url
+    try {
+      url = new URL(req.url ?? '/', 'http://127.0.0.1')
+    } catch {
+      return repondre(res, 400, { erreur: 'requete-invalide', message: 'Cible de requête invalide' }, cors)
+    }
+
     if (req.method === 'GET' && url.pathname === '/sante') {
       return repondre(res, 200, { correcteur: VERSION, isolation, details, outils: tools }, cors)
     }
@@ -194,7 +207,11 @@ export function createServer({ token, origins = ORIGINES_PAR_DEFAUT, isolation, 
         }
         throw err
       }
-      // Une seule exécution à la fois : chaînage de promesses.
+      // Une seule exécution à la fois (chaînage de promesses), 8 requêtes en attente au plus.
+      if (enCours >= 1 + MAX_EN_ATTENTE) {
+        return repondre(res, 503, { erreur: 'file-pleine', message: 'File d\'attente pleine : réessaie dans un instant' }, cors)
+      }
+      enCours += 1
       const travail = file.then(() => executeur(corps))
       file = travail.then(() => undefined, () => undefined)
       try {
@@ -204,6 +221,8 @@ export function createServer({ token, origins = ORIGINES_PAR_DEFAUT, isolation, 
         const message = err instanceof Error ? err.message : String(err)
         const erreur = err instanceof Error && err.name === 'RecetteInvalide' ? 'recette-invalide' : 'interne'
         return repondre(res, 500, { erreur, message }, cors)
+      } finally {
+        enCours -= 1
       }
     }
 

@@ -7,6 +7,7 @@ import { chooseTheme, getStoredTheme, THEME_CYCLE, THEME_LABELS, type ThemeMode 
 import Button from '@/ui/Button'
 import Field from '@/ui/Field'
 import Segmented from '@/ui/Segmented'
+import CorrecteurSection from './CorrecteurSection'
 import BackupSection from './BackupSection'
 
 type Props = { database?: RoadmapDB }
@@ -242,6 +243,10 @@ export default function SettingsPage({ database = db }: Props) {
           <div className="settings-stack">
             {slots.map((s) => <SlotForm key={`${s.id}:${generation}`} slot={s} database={database} />)}
           </div>
+        </Section>
+
+        <Section title="Correcteur">
+          <CorrecteurSection key={generation} database={database} />
         </Section>
 
         <Section title="Sauvegarde">

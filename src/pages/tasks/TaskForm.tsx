@@ -3,6 +3,7 @@ import { db, type RoadmapDB } from '@/db/db'
 import { useLive } from '@/db/hooks'
 import { createTask, deleteTask, listSubTasks, saveSubTasks, updateTask, type SubTaskDraft } from '@/db/repo/tasks'
 import { alive } from '@/db/repo/base'
+import { listAssessments } from '@/db/repo/evaluation'
 import { FirmDeadlineError } from '@/domain/tasks'
 import {
   CATEGORY_LABELS, PRIORITY_LABELS, TASK_STATUS_LABELS,
@@ -42,6 +43,8 @@ export default function TaskForm({ initial, onSaved, onCancel, onDeleted, databa
   const [skillId, setSkillId] = useState(initial?.skillId ?? '')
   const [moduleId, setModuleId] = useState(initial?.moduleId ?? '')
   const [projectId, setProjectId] = useState(initial?.projectId ?? '')
+  // Les anciennes lignes n'ont pas le champ : undefined se lit comme null.
+  const [assessmentId, setAssessmentId] = useState(initial?.assessmentId ?? '')
   const [subs, setSubs] = useState<SubTaskDraft[]>([])
   const [newSub, setNewSub] = useState('')
   const [error, setError] = useState('')
@@ -51,14 +54,16 @@ export default function TaskForm({ initial, onSaved, onCancel, onDeleted, databa
   const firmChange = !!initial?.isFirmDeadline && ((dueDate || null) !== initial.dueDate || !firm)
 
   const links = useLive(async () => {
-    const [goals, skills, modules, projects] = await Promise.all([
+    const [goals, skills, modules, projects, assessments] = await Promise.all([
       database.goals.toArray(), database.skills.toArray(), database.modules.toArray(), database.projects.toArray(),
+      listAssessments(undefined, database),
     ])
     return {
       goals: alive(goals),
       skills: alive(skills).sort((a, b) => a.sortOrder - b.sortOrder),
       modules: alive(modules).sort((a, b) => a.sortOrder - b.sortOrder),
       projects: alive(projects),
+      assessments,
     }
   }, [database])
 
@@ -101,6 +106,7 @@ export default function TaskForm({ initial, onSaved, onCancel, onDeleted, databa
       skillId: skillId || null,
       moduleId: moduleId || null,
       projectId: projectId || null,
+      assessmentId: assessmentId || null,
     }
     let saved: Task
     try {
@@ -231,6 +237,12 @@ export default function TaskForm({ initial, onSaved, onCancel, onDeleted, databa
           </select>
         </Field>
       </div>
+      <Field label="Épreuve liée">
+        <select className="nova-input" value={assessmentId} onChange={(e) => setAssessmentId(e.target.value)}>
+          <option value="">Aucune</option>
+          {(links?.assessments ?? []).map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
+        </select>
+      </Field>
 
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="nova-field-label">Sous-tâches</legend>

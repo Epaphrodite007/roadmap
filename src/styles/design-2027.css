@@ -1650,6 +1650,7 @@ select.nova-input {
   .bento-skills,
   .bento-projects,
   .bento-suggestions { grid-column: span 4; }
+  .bento-competencies { grid-column: span 4; }
 
   .tabbar {
     top: 0;

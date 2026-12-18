@@ -3,6 +3,7 @@ import { useLive } from '@/db/hooks'
 import { alive } from '@/db/repo/base'
 import { loadDashboard } from '@/db/repo/dashboard'
 import { todayLocal } from '@/domain/dates'
+import CompetenciesCard from './CompetenciesCard'
 import ActiveProjects from './ActiveProjects'
 import Deadlines from './Deadlines'
 import PrepCard from './PrepCard'
@@ -78,6 +79,9 @@ export default function Dashboard({ database = db, today = todayLocal() }: Props
         </div>
         <div className="bento-suggestions">
           <Suggestions items={data.suggestions} />
+        </div>
+        <div className="bento-competencies">
+          <CompetenciesCard database={database} />
         </div>
       </div>
     </div>

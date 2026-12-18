@@ -7,6 +7,7 @@ import { seedIfEmpty } from '@/seed/seed'
 import AppShell from '@/shell/AppShell'
 import AssessmentPage from '@/pages/evaluations/AssessmentPage'
 import AttemptCompare from '@/pages/evaluations/AttemptCompare'
+import CompetencyProfile from '@/pages/evaluations/CompetencyProfile'
 import EvaluationsPage from '@/pages/evaluations/EvaluationsPage'
 import RunReport from '@/pages/evaluations/RunReport'
 import Dashboard from '@/pages/dashboard/Dashboard'
@@ -81,6 +82,7 @@ export default function App() {
           <Route path="/evaluations" element={<EvaluationsPage />} />
           <Route path="/evaluations/rapport/:runId" element={<RunReport />} />
           <Route path="/evaluations/comparer/:runA/:runB" element={<AttemptCompare />} />
+          <Route path="/evaluations/competences" element={<CompetencyProfile />} />
           <Route path="/evaluations/:assessmentId" element={<AssessmentPage />} />
           <Route path="/parametres" element={<SettingsPage />} />
         </Route>

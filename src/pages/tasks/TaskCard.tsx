@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import type { RoadmapDB } from '@/db/db'
 import { setTaskStatus } from '@/db/repo/tasks'
 import { formatDayFr } from '@/domain/dates'
@@ -45,6 +46,11 @@ export default function TaskCard({ task, today, database, onEdit, onReschedule, 
         <button type="button" className="task-link" onClick={() => onReschedule(task)} aria-label={`Reporter : ${task.title}`}>
           Reporter
         </button>
+        {task.assessmentId ? (
+          <Link className="task-link" to={`/evaluations/${task.assessmentId}`} aria-label={`Passer l’épreuve : ${task.title}`}>
+            Passer l’épreuve
+          </Link>
+        ) : null}
         {statusSelect ? (
           <select
             className="nova-input"

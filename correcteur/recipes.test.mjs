@@ -156,6 +156,13 @@ describe.skipIf(!sandboxOk)('recette C', () => {
     ).rejects.toMatchObject({ name: 'SandboxFailure', message: expect.stringMatching(/^valgrind n'a pas pu contrôler la mémoire \(code 1\)/) })
   })
 
+  it('code élève qui sort autrement sous valgrind → FAIL noté, jamais une erreur moteur', async () => {
+    const r = await runC(requeteStrdup('strdup_valgrind_different.c'))
+    const [t] = r.results
+    expect(t.status).toBe('FAIL')
+    expect(t.diagnostic).toMatch(/^Comportement différent sous valgrind \(code 42\)/)
+  })
+
   it('fichier nommé comme une option de gcc → compilé comme un fichier', async () => {
     const req = requeteStrlen('strlen_correct.c')
     req.files[0].name = '-o.c'
@@ -258,6 +265,12 @@ describe.skipIf(!sandboxOk)('recette SQL', () => {
     const r = await runSql(requeteSql('select_syntaxe.sql', [testSql('select', { ...ATTENDU_SELECT, ordered: false })]))
     expect(r.results[0].status).toBe('ERROR')
     expect(r.results[0].diagnostic).toMatch(/syntax error/)
+  })
+
+  it('flottant infini (1e999) → noté, pas d\'exception', async () => {
+    const r = await runSql(requeteSql('select_infini.sql', [testSql('select', { ...ATTENDU_SELECT, ordered: true })]))
+    expect(['FAIL', 'ERROR']).toContain(r.results[0].status)
+    expect(r.results[0].status).not.toBe('PASS')
   })
 
   it('UPDATE vérifié par checkQuery → PASS', async () => {

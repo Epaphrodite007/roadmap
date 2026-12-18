@@ -84,12 +84,36 @@ async function verifierMemoire(workdir, test, resultat, optionsValgrind) {
     return { ...resultat, status: classe.status, diagnostic: `Sous valgrind : ${classe.diagnostic}` }
   }
   if (r.exitCode !== test.expectExit) {
-    // Le programme a réussi en natif : un autre code sous valgrind veut dire que
-    // valgrind lui-même n'a pas tourné correctement. Jamais de PASS sans contrôle.
+    // La sonde (sondeValgrind) a prouvé que valgrind tourne : un autre code est le
+    // comportement du programme de l'élève sous valgrind. Noté, jamais une erreur moteur.
+    return {
+      ...resultat,
+      status: 'FAIL',
+      diagnostic: `Comportement différent sous valgrind (code ${r.exitCode})`,
+    }
+  }
+  return resultat
+}
+
+/**
+ * Sonde valgrind, lancée AVANT tout code élève : valgrind doit contrôler un
+ * binaire système fixe et sortir en 0. Sinon, c'est la sandbox ou valgrind qui
+ * est cassé (SandboxFailure), pas l'élève.
+ */
+async function sondeValgrind(workdir, optionsValgrind) {
+  const r = await executer({
+    workdir,
+    argv: ['valgrind', '-q', '--error-exitcode=99', ...optionsValgrind, '/usr/bin/true'],
+    cpuSeconds: LIMITES_VALGRIND.cpuSeconds,
+    wallMs: LIMITES_VALGRIND.wallMs,
+    memoryMax: '512M',
+    outputLimit: LIMITE_SORTIE,
+    readOnlyWorkdir: true,
+  })
+  if (r.exitCode !== 0) {
     const detail = tronquer(r.stderr.trim(), 500) || 'aucun diagnostic'
     throw new SandboxFailure(`valgrind n'a pas pu contrôler la mémoire (code ${r.exitCode}) : ${detail}`)
   }
-  return resultat
 }
 
 /** `optionsValgrind` : options valgrind ajoutées, réservé aux tests. */
@@ -100,7 +124,9 @@ export async function runRecipe(request, { optionsValgrind = [] } = {}) {
   if (aExecuter.some((t) => t.memcheck)) await exigerOutil('valgrind')
 
   return withTempDir(async (workdir) => {
-    await verifierOutils(workdir, aExecuter.some((t) => t.memcheck) ? ['gcc', 'valgrind'] : ['gcc'])
+    const memcheck = aExecuter.some((t) => t.memcheck)
+    await verifierOutils(workdir, memcheck ? ['gcc', 'valgrind'] : ['gcc'])
+    if (memcheck) await sondeValgrind(workdir, optionsValgrind)
     await ecrireFichiers(workdir, files)
     await ecrireFichiers(workdir, recipe.support)
     const nomsC = [...new Set([...files, ...recipe.support].map((f) => f.name))]

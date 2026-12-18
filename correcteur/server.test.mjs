@@ -9,7 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { HAS_SANDBOX } from './sandbox.mjs'
-import { createServer, loadOrCreateToken } from './server.mjs'
+import { createServer, loadOrCreateToken, chargerJeton, ligneJeton } from './server.mjs'
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures')
 const lire = (rel) => readFileSync(path.join(FIXTURES, rel), 'utf8')
@@ -216,6 +216,25 @@ describe('serveur du correcteur', () => {
       expect(t1).toMatch(/^[0-9a-f]{64}$/)
       expect((await stat(path.join(dir, 'token'))).mode & 0o777).toBe(0o600)
       expect(await loadOrCreateToken(dir)).toBe(t1)
+    } finally {
+      await rm(dossier, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('affichage du jeton', () => {
+  it('imprimé seulement à la création ; sinon renvoi vers le fichier', async () => {
+    const dossier = await mkdtemp(path.join(os.tmpdir(), 'correcteur-jeton-'))
+    try {
+      const dir = path.join(dossier, 'cfg')
+      const premier = await chargerJeton(dir)
+      expect(premier.cree).toBe(true)
+      expect(ligneJeton(premier, dir)).toBe(`Jeton : ${premier.jeton}`)
+      const second = await chargerJeton(dir)
+      expect(second).toEqual({ jeton: premier.jeton, cree: false })
+      const ligne = ligneJeton(second, dir)
+      expect(ligne).toBe(`Jeton : voir ${path.join(dir, 'token')}`)
+      expect(ligne).not.toContain(premier.jeton)
     } finally {
       await rm(dossier, { recursive: true, force: true })
     }

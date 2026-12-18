@@ -27,10 +27,10 @@ Vérifiés par exécution réelle dans cette session : C (compilation `-std=c11 
 
 | Commande | Résultat |
 |---|---|
-| `npm run test:correcteur` | 7 fichiers, **100 tests réussis, 0 échec, 0 ignoré** (durée 24,7 s) |
+| `npm run test:correcteur` | 8 fichiers, **115 tests réussis, 0 échec, 0 ignoré** (durée 32,9 s) |
 | dont `src/evaluation/scenarios.correcteur.test.ts` | **23 tests réussis** |
-| `npm test` | 50 fichiers, **406 tests réussis** |
-| `npm run lint` (`tsc --noEmit`) | réussi, sans erreur |
+| `npx vitest run` | 52 fichiers, **420 tests réussis** |
+| `npx tsc --noEmit` | réussi, sans erreur |
 | `npm run build` | réussi (PWA, 20 entrées précachées) |
 
 Premier passage des scénarios : 20 réussis, 3 en échec. Les 3 échecs étaient des erreurs de mes attentes, pas du moteur : (a) le barème de `py-fonctions` donne le poids 2 à `compter-mots` (j'avais compté 1), donc 4000 et non 3600 en « Fonctionnement » ; (b) `c-memoire` avec trois solutions fausses reste `EN_APPRENTISSAGE` (jamais maîtrisée, aucune épreuve échouée deux fois de suite), et non `A_CONSOLIDER` ; (c) la cause d'arrêt de la bombe mémoire était mal étiquetée par le correcteur (voir scénario 10 et constat 4, corrigés ensuite). Les attentes ont été corrigées après lecture du code, avec le calcul refait à la main (ci-dessous).
@@ -44,7 +44,7 @@ Le vrai `createServer` démarre sur un port éphémère après l'auto-test réel
 | 1 | `c-strlen-strcpy` correct | `REUSSIE`, **100**, 15 tests PASS (10 exécutés + 5 de norme) |
 | 2 | Solution fausse | `ECHOUEE`, **50** (brut 5016), éliminatoire : `cpy-bonjour` ; `len-null` en ERROR (plantage sur NULL) |
 | 3 | Chaîne vide ratée (`my_strlen("")` renvoie -1) | seul `len-vide` en FAIL. À la main : limites = floor(20×100×2/3) = 1333, autres catégories 8000, brut 9333, note floor((9333+50)/100) = **93**, `REUSSIE` (aucun critique en échec, 93 ≥ 80). Observé : identique |
-| 4a | Erreur de compilation | les 10 tests exécutés `SKIPPED`, `ECHOUEE`, note **15** : les 5 règles de norme (contrôle statique, sans compilation) restent PASS et valent 15 points, deux tests critiques non réussis |
+| 4a | Erreur de compilation | les 10 tests exécutés et les 5 tests de norme sont tous `SKIPPED` (un fichier qui ne compile pas ne gagne aucun point de norme), `ECHOUEE`, note **0** (brut 0), éliminatoires `len-bonjour` et `cpy-bonjour`. Rejoué le 18 déc. 2026 après les corrections (avant : note 15) |
 | 4b | Segfault (`raise(SIGSEGV)` sur « bonjour ») | `len-bonjour` = `ERROR`, 9 autres PASS, `ECHOUEE` (test critique), note 84 |
 | 5 | Boucle infinie sur un seul test | `len-phrase` = `TIMEOUT` (« Temps CPU dépassé (5 s) », 5015 ms) ; run complet en **5784 ms** (< 15 s) ; aucun processus `prog` restant ; les 9 autres tests PASS, note 92, `REUSSIE` car le test n'est pas critique |
 | 6 | Échec puis correction | 2 runs ; le premier est identique octet pour octet après le second ; statut `NON_EVALUEE` → `EN_APPRENTISSAGE` (après 50) → `MAITRISEE` (après 100). Historique : `EN_APPRENTISSAGE`, `MAITRISEE` |
@@ -80,31 +80,47 @@ Limites de ces preuves : le fichier jeton n'existe pas sur cette machine (pas de
 
 ## 5. Problèmes corrigés et constats
 
-Aucun bug du code existant n'a été révélé par les scénarios : aucun fichier source existant n'a été modifié dans cette tâche. Écarts et remarques :
+Les scénarios n'ont révélé aucun bug bloquant, mais plusieurs constats ont été corrigés ensuite (état au dernier commit). Écarts et remarques :
 
 1. **Attente du brief non conforme à la politique** : le scénario 6 annonçait `EN_PRATIQUE` puis `MAITRISEE` pour `c-chaines`. Cette politique n'exige qu'une épreuve ; un échec donne `EN_APPRENTISSAGE`, la réussite valide directement. `EN_PRATIQUE` est démontré sur `py-bases` (scénario 6b) et `c-memoire` (scénario 8). Le comportement du validateur est cohérent avec la spec.
-2. **Message `unmet` avec identifiant brut** : pour une épreuve requise manquante, le validateur écrit « Épreuve 84f4207b-… : aucune réussite ≥ 80 » (identifiant à la place du titre). Cosmétique, à vérifier dans l'interface lors de la vérification navigateur ; non corrigé, hors périmètre.
-3. **Compilation en échec** : les règles de norme (statiques) sont notées malgré tout, d'où une note de 15 et non 0. Cohérent avec « norme contrôlée sans exécution », mais à connaître.
+2. **Message `unmet` avec identifiant brut** : le validateur écrivait « Épreuve 84f4207b-… : aucune réussite ≥ 80 ». **Corrigé** (commit `5237c72`) : le titre de l'épreuve est affiché, l'identifiant ne sert que de repli. Confirmé dans le navigateur (section 8).
+3. **Compilation en échec** : les règles de norme étaient notées malgré tout (note 15). **Corrigé** (commit `5237c72`) : les tests de norme sont `SKIPPED` (« Non évalué : la compilation a échoué ») ; le scénario 4a donne maintenant 0.
 4. **Bombe mémoire** : une première version du correcteur étiquetait tout `SIGKILL` « Temps CPU dépassé », ce qui ne prouvait pas la cause. Corrigé : le correcteur lit désormais le compteur `oom_kill` (`memory.events`) du scope systemd de l'exécution. Une vraie bombe mémoire donne `ERROR` « Mémoire dépassée (256 Mo) » (`oom_kill` > 0, environ 90 ms) ; une vraie boucle infinie reste `TIMEOUT` « Temps CPU dépassé (5 s) » (`oom_kill` = 0, 5 s). Un `SIGKILL` sans OOM et avant la limite CPU est étiqueté « Arrêté : limite de temps ou de mémoire dépassée », sans prétendre à une cause.
+5. **Libellé mémoire** : corrigé avec le constat 4 (commit `552472b`) : « Mémoire dépassée (256 Mo) » distinct de « Temps CPU dépassé ».
+6. **Code de sortie 127** : un programme élève qui sort en 127 (ou écrit « not found ») était pris pour un outil absent et devenait une erreur moteur. **Corrigé** (commit `552472b`) : une sonde `command -v` dans la sandbox précède tout code élève ; un 127 de l'élève est un résultat noté.
+7. **Trous d'erreur moteur provoquables par l'élève** (revue finale) : (a) sous valgrind, un programme qui sort avec un autre code (par exemple en testant `getenv("LD_PRELOAD")` puis `exit(42)`) levait une erreur moteur ; (b) en SQL, `SELECT 1e999` produisait un JSON illisible et une exception. **Corrigés** dans le commit « moteur : dernière vague (valgrind, SQL, nombre, compte rendu) » : une sonde valgrind (`valgrind -q --error-exitcode=99 /usr/bin/true` doit sortir en 0) précède tout code élève, puis un code différent est un `FAIL` « Comportement différent sous valgrind (code X) » ; les flottants infinis sortent en `'Infinity'`, `'-Infinity'`, `'NaN'` (`allow_nan=False`), et une sortie illisible non tronquée est un `ERROR` « Résultat non représentable ». Tests réels dans `correcteur/recipes.test.mjs`.
+8. **Autres corrections de la même vague** : réponse « nombre » en théorie limitée à la notation décimale simple (`0x3E`, `6.2e1`, `Infinity` refusés) ; le niveau « Maîtrisé » non démontré compte sous « En cours » sur la page Roadmap (les compteurs s'additionnent) ; le jeton n'est imprimé par le correcteur que lorsqu'il vient d'être créé (sinon « Jeton : voir <fichier> ») ; JSDoc de `sandbox.mjs` alignée sur le comportement (127 ordinaire) ; empreintes de toutes les versions livrées figées par un test (modifier une version livrée exige un nouvel identifiant de version).
+9. **Problèmes vus dans le navigateur puis corrigés** : identifiants bruts dans les conditions (voir 2) ; valeur « Obtenu » très longue non tronquée, désormais tronquée à 300 caractères (commit `5237c72`).
 
-## 6. Limites restantes
+## 6. Limites réelles
 
 - Le correcteur ne fonctionne qu’avec les outils installés sur le PC (gcc, Python, valgrind, bubblewrap, systemd utilisateur) ; aucune dégradation silencieuse n'est prévue.
-- Une seule exécution à la fois (file d'attente) : un lot de tests valgrind est lent.
-- La norme C est partielle (5 règles).
 - Le jeton est stocké dans les réglages locaux de l'application (exclu des sauvegardes, voir commit `e706156`).
 - Les épreuves de théorie sont notées dans le navigateur, sans isolation (aucun code soumis).
-- Les épreuves fournies couvrent 7 compétences ; les autres compétences de la roadmap n'ont pas d'épreuve.
+- **Pas d'anti-triche contre un élève qui cherche à détecter le correcteur** : les tests cachés sont publics par conception (spec §12.4) et un programme peut se comporter différemment sous valgrind (par exemple `exec /usr/bin/true`). L'objectif est un entraînement honnête, pas un examen surveillé.
+- Les épreuves de code ne fonctionnent que sur ce PC avec le correcteur ; sur téléphone ou Safari, seule la théorie est disponible.
+- La norme C est partielle : 5 règles, pas le Coding Style complet.
+- valgrind a des angles morts : débordements de pile et de variables globales non détectés.
+- Une seule exécution à la fois ; les épreuves valgrind sont lentes.
+- Seulement 7 compétences ont des épreuves ; les domaines sans épreuve ne peuvent pas atteindre « Maîtrisé ».
+- Les révisions de contenu (v2) n'atteignent pas encore les bases existantes : il faut avancer le pointeur de version.
+- Le statut n'est pas recalculé au démarrage (sans conséquence tant que `validityDays` vaut null).
+- Un import en remplacement d'une ancienne sauvegarde vide l'historique d'évaluation, sans avertissement pour l'instant.
+- Si le recalcul échoue après un run enregistré, l'interface affiche une erreur jusqu'au prochain run.
 
 ## 7. Pour aller plus loin
 
 - **Linux / Bash** : ajouter une recette `bash` (sandbox identique, comparaison de stdout et du code de sortie) et des épreuves associées.
 - **Correcteur cloud** : même protocole HTTP, hébergé ; exige authentification forte, quotas, isolation par conteneur et HTTPS, donc de revoir la politique d'origines et de jetons.
 - **Safari** : contourner le contenu mixte en servant l'application en `http://localhost`, ou via un correcteur en HTTPS local de confiance.
-- Traduire l'identifiant d'épreuve en titre dans les raisons de non-validation (constat 2).
 
 ## 8. Vérification navigateur
 
-**À compléter par le contrôleur.** Étapes prévues (`npm run correcteur` + `npm run preview`) : coller le jeton ; « Tester la connexion » affiche l'isolation Active ; soumettre `c-strlen-strcpy` faux puis correct ; ouvrir le rapport puis la comparaison ; recharger la page et retrouver l'historique ; arrêter le correcteur et soumettre : « ne compte pas ». Captures dans `captures/evaluations/`.
+Observations du contrôleur, le 18 déc. 2026, sur l'aperçu `npm run preview` avec le correcteur réel, jeton de test temporaire hors de `~/.config` :
 
-Résultat : _à compléter_.
+- Paramètres → Correcteur : « Connecté », isolation active, versions gcc 15.2.0, Python 3.14.4, sqlite 3.46.1, valgrind 3.26.0.
+- Épreuve `my_strlen` et `my_strcpy`, solution fausse : « Échouée 50/100 », motif éliminatoire `my_strcpy("bonjour")` (sortie non terminée par `'\0'`).
+- Solution correcte : « Réussie 100/100 », 15 tests réussis, tests cachés affichés « Détail non communiqué ».
+- Correcteur arrêté puis soumission : « Erreur du moteur — tentative non comptée », « Aucune note », message « Correcteur injoignable : lance `npm run correcteur` ».
+- Profil : « Manipuler des chaînes en C » Maîtrisée, les autres Non évaluées ; vue d'ensemble « Compétences démontrées 1 / 7 ».
+- Problèmes vus puis corrigés : identifiants bruts dans les conditions (remplacés par les titres) ; valeur « Obtenu » très longue non tronquée (tronquée à 300 caractères).

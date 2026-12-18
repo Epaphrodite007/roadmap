@@ -51,6 +51,11 @@ describe('RoadmapPage — niveau hérité « Maîtrisé »', () => {
     expect(screen.queryByText('Maîtrisé')).toBeNull()
     const maitrisees = screen.getByText('Maîtrisées').closest('div')!
     expect(within(maitrisees).getByText('0')).toBeInTheDocument()
+    // Les compteurs s'additionnent : le niveau non démontré est rangé sous « En cours ».
+    const enCours = screen.getByText('En cours').closest('div')!
+    expect(within(enCours).getByText('1')).toBeInTheDocument()
+    const sansNiveau = screen.getByText('Sans niveau').closest('div')!
+    expect(within(sansNiveau).getByText('9')).toBeInTheDocument()
   })
 })
 

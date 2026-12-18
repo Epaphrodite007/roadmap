@@ -28,12 +28,12 @@ export function dossierJeton() {
   return path.join(os.homedir(), '.config', 'roadmap-correcteur')
 }
 
-/** Lit le jeton, ou en crée un (32 octets en hexadécimal, mode 600). */
-export async function loadOrCreateToken(dir = dossierJeton()) {
+/** Lit le jeton, ou en crée un (32 octets en hexadécimal, mode 600). `cree` : vrai s'il vient d'être créé. */
+export async function chargerJeton(dir = dossierJeton()) {
   const fichier = path.join(dir, 'token')
   try {
     const existant = (await readFile(fichier, 'utf8')).trim()
-    if (/^[0-9a-f]{64}$/.test(existant)) return existant
+    if (/^[0-9a-f]{64}$/.test(existant)) return { jeton: existant, cree: false }
   } catch {
     // Absent : on le crée.
   }
@@ -41,7 +41,16 @@ export async function loadOrCreateToken(dir = dossierJeton()) {
   const jeton = crypto.randomBytes(32).toString('hex')
   await writeFile(fichier, `${jeton}\n`, { mode: 0o600 })
   await chmod(fichier, 0o600)
-  return jeton
+  return { jeton, cree: true }
+}
+
+export async function loadOrCreateToken(dir = dossierJeton()) {
+  return (await chargerJeton(dir)).jeton
+}
+
+/** Ligne affichée au démarrage : le jeton n'est imprimé que lorsqu'il vient d'être créé. */
+export function ligneJeton({ jeton, cree }, dir = dossierJeton()) {
+  return cree ? `Jeton : ${jeton}` : `Jeton : voir ${path.join(dir, 'token')}`
 }
 
 /** Versions des outils, lues une fois par `--version`, hors sandbox, sur des binaires système fixes. */
@@ -256,7 +265,8 @@ async function main() {
     console.error('Usage : node correcteur/server.mjs [--port N] [--origin URL]...')
     process.exit(2)
   }
-  const token = await loadOrCreateToken()
+  const infoJeton = await chargerJeton()
+  const token = infoJeton.jeton
   const { isolation, details } = await selfTest()
   const tools = await lireOutils()
   console.log(`Isolation : ${isolation ? 'disponible' : 'INDISPONIBLE (/executer répondra 503)'}`)
@@ -265,7 +275,7 @@ async function main() {
   server.listen(port, '127.0.0.1', () => {
     console.log(`Correcteur ${VERSION} à l'écoute sur http://127.0.0.1:${server.address().port}`)
     console.log(`Origines autorisées : ${origins.join(', ')}`)
-    console.log(`Jeton : ${token}`)
+    console.log(ligneJeton(infoJeton))
   })
 }
 

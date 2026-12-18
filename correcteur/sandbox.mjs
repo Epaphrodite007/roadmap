@@ -128,7 +128,10 @@ function collecteur(limite) {
  * `oomKills` : nombre de processus tués par le noyau pour dépassement de
  * mémoire pendant l'exécution (compteur `oom_kill` du scope), ou null si le
  * compteur n'a pas pu être lu (par exemple chaîne tuée par le minuteur horloge).
- * Un programme introuvable dans la sandbox donne exit 127 et sandboxError null. C'est une erreur moteur, jamais un échec du programme.
+ * Un programme introuvable dans la sandbox donne exit 127 et sandboxError null :
+ * c'est un résultat ordinaire (le code élève peut lui aussi sortir en 127).
+ * L'absence d'un outil de la recette est détectée par une sonde dédiée
+ * (`verifierOutils`), pas ici.
  */
 export async function runSandboxed({
   workdir,

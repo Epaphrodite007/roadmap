@@ -185,4 +185,28 @@ describe('structure du contenu fourni', () => {
       expect(row!.contentHash, slug).toBe(await contentHash(content))
     }
   })
+
+  it('empreintes des versions livrées : figées', async () => {
+    // Modifier une version livrée exige un NOUVEAU identifiant de version : les
+    // passages déjà enregistrés pointent sur l'ancien contenu par son empreinte.
+    const empreintes: Record<string, string> = {}
+    for (const { slug, number, content } of versions) {
+      empreintes[seedId(`eval:version:${slug}:${number}`)] = await contentHash(content)
+    }
+    expect(empreintes).toEqual({
+      "15ae37b3-71f2-54d8-8d44-ea677aa6e1b6": "a492571ff62f5b067db89b5e8e69c67069ac67f4288082e06e5779defbf492d3",
+      "31cb6fb6-877e-5bd1-8a38-07515c9ce867": "4663d9e421189007493913186c3d141a9decbbd0a7822a9af7d1fc7610065072",
+      "4beac26c-a8eb-5131-85f3-9ba80f1ddcec": "df616616fff477154fc5f2a2d1737c5436124b0e7fd098bd865cc82474688c00",
+      "5d38888b-0a70-5554-8887-451d059ddc1f": "a65c476644ecc39d3c7005d47daf1df5a9d417dcd45d2012937876c2d0cb6dae",
+      "5dd58736-7987-55f4-911b-e70581c23f88": "a21ff48d5312ce044b31fdf7b71aa89113cfd7a2a6d436182cf660ed0359b4ca",
+      "7b585d61-31dd-5fdb-b822-20511578ced1": "fc4a4526e1ca96087ef8915d029e056a1be258a718274cf0a89b06b09c337ff7",
+      "83742c21-b003-5a1f-b965-95ffdb5efe6a": "15bd36e4fd093f3ef81fed183e37f91f41b4b5bcfdddec9effa31ddbbd6f3ea0",
+      "a28bacdf-b9fb-5bf2-95b2-718935a9034b": "bafb50543924557a9bf6db9cb21097411edaa693ef5477e45788173c428b19e0",
+      "c19967bc-f8a9-51ac-99b0-25e62c21171f": "3c5c2fe53da5b4e6b6ca2f9dcb6458b01876e45ec9141fb41515a3a139aee746",
+      "ca7ef228-362d-5740-886e-f39edec22c00": "d6dd72e103fc764a2efb7fc7fe79651ef580e63b710b0911dc6475b7397304fe",
+      "e9dac7ed-b297-5d66-80a1-6efbb5331eed": "27fb09b4736fea18dae1ced12f4d75d2cf222bdfea7415a1de63af8d524b46a9",
+      "f1572bff-dfff-52c1-8752-41cd22f76d7d": "af4b27415ab0d592725e2687fcb70dcba41e803b559ea2de98ce854de7b415d6",
+      "fd2ae86e-d337-5458-9844-360255dc37a2": "8552648e8f4f161e7b5f6a053e0abe975b1797d0e17d0be3a4d91e2269c0341d",
+    })
+  })
 })

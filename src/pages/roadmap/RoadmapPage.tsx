@@ -26,7 +26,10 @@ export default function RoadmapPage({ database = db }: { database?: RoadmapDB })
   const count = data.skills.length
   const average = count ? data.skills.reduce((sum, s) => sum + (data.progress[s.id] ?? 0), 0) / count : 0
   const mastered = data.skills.filter((s) => s.level === 'MAITRISE' && data.demonstrated.has(s.id)).length
-  const onTheWay = data.skills.filter((s) => ON_THE_WAY.includes(s.level)).length
+  // « Maîtrisé » non démontré compte sous « En cours » : les trois compteurs s'additionnent.
+  const onTheWay = data.skills.filter(
+    (s) => ON_THE_WAY.includes(s.level) || (s.level === 'MAITRISE' && !data.demonstrated.has(s.id)),
+  ).length
   const unrated = data.skills.filter((s) => s.level === 'A_EVALUER').length
 
   return (

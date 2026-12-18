@@ -54,9 +54,10 @@ function isCorrect(a: TheoryAnswer, v: string | number[]): boolean {
       return got !== null && got === canonicalIp(a.value)
     }
     case 'nombre': {
-      if (typeof v !== 'string' || v.trim() === '') return false
-      const n = Number(v.trim())
-      return !Number.isNaN(n) && n === a.value
+      if (typeof v !== 'string') return false
+      // Notation décimale simple seulement : ni hexadécimal, ni exposant, ni Infinity.
+      const texte = v.trim()
+      return /^-?\d+(\.\d+)?$/.test(texte) && Number(texte) === a.value
     }
   }
 }

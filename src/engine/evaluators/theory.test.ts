@@ -82,6 +82,13 @@ describe('theoryEvaluator', () => {
     expect((await run([q], { n: 'abc' })).results[0].status).toBe('FAIL')
     expect((await run([q], { n: '' })).results[0].status).toBe('FAIL')
     expect((await run([q], { n: '62' })).results[0].expected).toBe('62')
+    // Seule la notation décimale simple est acceptée.
+    for (const forme of ['0x3E', '6.2e1', 'Infinity', '+62', '62.0.0', '.62']) {
+      expect((await run([q], { n: forme })).results[0].status, forme).toBe('FAIL')
+    }
+    const d = t('d', { type: 'nombre', value: 6.5 })
+    expect((await run([d], { d: '6.5' })).results[0].status).toBe('PASS')
+    expect((await run([t('m', { type: 'nombre', value: -3 })], { m: '-3' })).results[0].status).toBe('PASS')
   })
 
   it('réponse absente : FAIL « Sans réponse »', async () => {

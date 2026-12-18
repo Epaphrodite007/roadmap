@@ -3,6 +3,7 @@
 # Sortie (stdout) : JSON {columns, rows} ou {error, phase}.
 # phase : 'schema' ou 'setup' (faute de l'épreuve), 'user' ou 'check'.
 import json
+import math
 import sqlite3
 import sys
 
@@ -11,6 +12,11 @@ def valeur(v):
     # Les BLOB ne sont pas représentables en JSON : forme hexadécimale.
     if isinstance(v, bytes):
         return v.hex()
+    # Infinis et NaN ne sont pas du JSON valide : forme texte.
+    if isinstance(v, float) and not math.isfinite(v):
+        if math.isnan(v):
+            return 'NaN'
+        return 'Infinity' if v > 0 else '-Infinity'
     return v
 
 
@@ -40,7 +46,7 @@ def main():
         out = {'error': str(e), 'phase': phase}
     finally:
         conn.close()
-    sys.stdout.write(json.dumps(out, ensure_ascii=False))
+    sys.stdout.write(json.dumps(out, ensure_ascii=False, allow_nan=False))
 
 
 main()

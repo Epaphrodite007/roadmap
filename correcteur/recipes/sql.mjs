@@ -46,7 +46,8 @@ async function executerTest(workdir, recipe, userSql, test) {
   try {
     sortie = JSON.parse(r.stdout)
   } catch {
-    throw new Error(`Réponse illisible de sql_runner.py (code ${r.exitCode}) : ${tronquer(r.stderr.trim(), 500)}`)
+    // Sortie non tronquée mais illisible : résultat que le JSON ne sait pas porter.
+    return { ...base, obtained: null, status: 'ERROR', diagnostic: 'Résultat non représentable' }
   }
   if (sortie.error !== undefined) {
     if (sortie.phase === 'schema' || sortie.phase === 'setup') {

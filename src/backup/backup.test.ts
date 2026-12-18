@@ -200,7 +200,7 @@ describe('tables d\'évaluation (Dexie v2)', () => {
     const data = { ...file.data } as Record<string, unknown[]>
     for (const t of ['competencies', 'assessments', 'assessmentVersions', 'submissions', 'evaluationRuns',
       'competencyPolicies', 'competencyEvidence', 'competencyHistory']) delete data[t]
-    data.settings = (data.settings as Record<string, unknown>[]).map(({ correcteurUrl: _u, correcteurToken: _t, ...rest }) => rest)
+    data.settings = (data.settings as Record<string, unknown>[]).map(({ correcteurUrl: _u, ...rest }) => rest)
     data.tasks = (data.tasks as Record<string, unknown>[]).map(({ assessmentId: _a, ...rest }) => rest)
     const parsed = parseBackup(JSON.stringify({ ...file, data }))
     expect(parsed.kind).toBe('web')
@@ -211,6 +211,33 @@ describe('tables d\'évaluation (Dexie v2)', () => {
     await importBackup(target, parsed, 'remplacer')
     expect(await target.evaluationRuns.count()).toBe(0)
     expect(await target.tasks.count()).toBe(data.tasks.length)
+  })
+
+  it('le jeton du correcteur n\'apparaît nulle part dans l\'export', async () => {
+    const database = await setup()
+    await database.settings.update('settings', { correcteurToken: 'jeton-secret-123' })
+    const file = await exportData(database, new Date(2026, 11, 20))
+    expect(JSON.stringify(file)).not.toContain('jeton-secret-123')
+    expect((file.data.settings[0] as { correcteurToken: unknown }).correcteurToken).toBeNull()
+  })
+
+  it.each(['remplacer', 'ajouter'] as const)('l\'import (%s) garde le jeton local, quel que soit le fichier', async (mode) => {
+    const source = await setup()
+    const file = await exportData(source, new Date(2026, 11, 20))
+    ;(file.data.settings[0] as { correcteurToken: unknown }).correcteurToken = 'jeton-du-fichier'
+    const target = await setup()
+    await target.settings.update('settings', { correcteurToken: 'jeton-local' })
+    await importBackup(target, parseBackup(JSON.stringify(file)), mode)
+    expect((await target.settings.get('settings'))?.correcteurToken).toBe('jeton-local')
+  })
+
+  it('l\'import sans jeton local n\'en crée pas à partir du fichier', async () => {
+    const source = await setup()
+    const file = await exportData(source, new Date(2026, 11, 20))
+    ;(file.data.settings[0] as { correcteurToken: unknown }).correcteurToken = 'jeton-du-fichier'
+    const target = createDb('test-' + newId())
+    await importBackup(target, parseBackup(JSON.stringify(file)), 'remplacer')
+    expect((await target.settings.get('settings'))?.correcteurToken ?? null).toBeNull()
   })
 
   it('l\'export inclut evaluationRuns et l\'aller-retour les restitue', async () => {

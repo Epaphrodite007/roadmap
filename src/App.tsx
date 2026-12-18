@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { db } from '@/db/db'
+import { recoverInterruptedRuns } from '@/db/repo/evaluation'
+import { seedEvaluationContent } from '@/evaluation/seedEvaluation'
 import { seedIfEmpty } from '@/seed/seed'
 import AppShell from '@/shell/AppShell'
 import Dashboard from '@/pages/dashboard/Dashboard'
@@ -13,21 +15,28 @@ import Button from '@/ui/Button'
 
 type SeedState = 'chargement' | 'pret' | 'erreur'
 
-/** Précharge le parcours à la première ouverture, puis affiche l'app ; `retry` relance après un échec. */
+/**
+ * Précharge le parcours à la première ouverture, puis, à chaque démarrage, ajoute le contenu
+ * d'évaluation manquant et clôt les évaluations interrompues. Affiche ensuite l'app ;
+ * `retry` relance après un échec.
+ */
 function useSeed(): { state: SeedState; retry: () => void } {
   const [state, setState] = useState<SeedState>('chargement')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    seedIfEmpty(db).then(
-      () => {
-        if (active) setState('pret')
-      },
-      (err: unknown) => {
-        console.error('Préchargement impossible', err)
-        if (active) setState('erreur')
-      },
-    )
+    seedIfEmpty(db)
+      .then(() => seedEvaluationContent(db))
+      .then(() => recoverInterruptedRuns(db))
+      .then(
+        () => {
+          if (active) setState('pret')
+        },
+        (err: unknown) => {
+          console.error('Préchargement impossible', err)
+          if (active) setState('erreur')
+        },
+      )
     return () => {
       active = false
     }

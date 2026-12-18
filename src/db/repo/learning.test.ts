@@ -4,8 +4,10 @@ import {
   confirmLevel, createCriterion, createExercise, createLesson, createModule, createSkill, setCriterionMet,
   setExerciseState, softDeleteExercise, softDeleteCriterion, softDeleteSkill, toggleLessonSeen, updateExercise, updateSkill, markModuleCompletedIfDone,
 } from '@/db/repo/learning'
+import { put, stamp } from '@/db/repo/base'
 import { newId } from '@/domain/ids'
 import { seedId } from '@/domain/ids'
+import type { CompetencyStatus } from '@/engine/types'
 import { seedIfEmpty } from '@/seed/seed'
 
 let database: RoadmapDB
@@ -16,18 +18,46 @@ beforeEach(async () => {
 
 const skillA = () => database.skills.filter((s) => s.code === 'A').first().then((s) => s!)
 
-describe('confirmLevel', () => {
-  it('rejette MAITRISE sans évaluation et n’écrit rien', async () => {
-    const a = await skillA()
-    await expect(confirmLevel(a.id, 'MAITRISE', database)).rejects.toThrow(/maîtris/i)
-    expect((await database.skills.get(a.id))!.level).toBe('A_EVALUER')
-  })
+const MESSAGE = 'Maîtrisé exige que toutes les compétences évaluables de ce domaine soient démontrées par le moteur.'
 
-  it('accepte MAITRISE quand tous les critères de maîtrise sont atteints avec preuve', async () => {
+/** Ajoute une compétence évaluable au domaine, avec un historique injecté à `status`. */
+async function addCompetency(skillId: string, id: string, status: CompetencyStatus) {
+  const at = '2026-12-16T10:00:00.000Z'
+  await put(database.competencyPolicies, stamp({
+    id: `pol-${id}`, competencyId: id, version: 1,
+    rules: { requiredAssessmentIds: [], minScorePerAssessment: 80, minPassedCount: 1, minAverage: null, requireTransfer: false, validityDays: null },
+  }, 'fourni', at))
+  await put(database.competencies, stamp({
+    id, skillId, moduleId: null, title: id, description: '', objectives: [], subCompetencies: [],
+    level: 1 as const, policyId: `pol-${id}`, sortOrder: 1,
+  }, 'fourni', at))
+  await put(database.competencyHistory, stamp({
+    competencyId: id, from: null, to: status, reason: 'test', runId: null, policyVersion: 1, at,
+  }, 'utilisateur', at))
+}
+
+describe('confirmLevel', () => {
+  it('refuse MAITRISE même avec tous les critères cochés et prouvés, et n’écrit rien', async () => {
     const a = await skillA()
     const crits = await database.criteria.where('skillId').equals(a.id).filter((c) => c.moduleId === null).toArray()
     expect(crits.length).toBeGreaterThan(0)
     for (const c of crits) await setCriterionMet(c.id, true, 'https://github.com/x/preuve', database)
+    await expect(confirmLevel(a.id, 'MAITRISE', database)).rejects.toThrow(MESSAGE)
+    expect((await database.skills.get(a.id))!.level).toBe('A_EVALUER')
+  })
+
+  it('refuse MAITRISE quand une compétence du domaine n’est pas maîtrisée', async () => {
+    const a = await skillA()
+    await addCompetency(a.id, 'c1', 'MAITRISEE')
+    await addCompetency(a.id, 'c2', 'EN_PRATIQUE')
+    await expect(confirmLevel(a.id, 'MAITRISE', database)).rejects.toThrow(MESSAGE)
+    expect((await database.skills.get(a.id))!.level).toBe('A_EVALUER')
+  })
+
+  it('accepte MAITRISE quand toutes les compétences du domaine sont MAITRISEE', async () => {
+    const a = await skillA()
+    await addCompetency(a.id, 'c1', 'MAITRISEE')
+    await addCompetency(a.id, 'c2', 'MAITRISEE')
     await confirmLevel(a.id, 'MAITRISE', database)
     expect((await database.skills.get(a.id))!.level).toBe('MAITRISE')
   })

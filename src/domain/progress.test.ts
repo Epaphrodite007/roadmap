@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canConfirmMastery,
   moduleProgress,
   plannedPreparation,
   preparation,
@@ -18,7 +17,6 @@ const NONE = {
   exercisesValidated: 0,
   moduleCriteriaMet: 0,
   moduleCriteriaTotal: 0,
-  masteryCriteria: [] as Criterion[],
 }
 const WEIGHTS = { ELEVEE: 3, INTERMEDIAIRE: 2, COMPLEMENTAIRE: 1 }
 const MIX = { skills: 0.7, projects: 0.15, internship: 0.15 }
@@ -71,21 +69,8 @@ describe('suggestLevel', () => {
   it('rien : NON_COMMENCE', () => {
     expect(suggestLevel(NONE)).toBe('NON_COMMENCE')
   })
-  it('maîtrise complète avec preuves : MAITRISE', () => {
-    expect(suggestLevel({ ...NONE, masteryCriteria: [crit(true, 'url'), crit(true, 'repo')] })).toBe('MAITRISE')
-  })
-  it('un critère de maîtrise sans preuve : pas MAITRISE', () => {
-    const level = suggestLevel({ ...NONE, masteryCriteria: [crit(true, 'url'), crit(true, null)] })
-    expect(level).not.toBe('MAITRISE')
-  })
-})
-
-describe('canConfirmMastery', () => {
-  it('exige au moins un critère, tous atteints avec preuve non vide', () => {
-    expect(canConfirmMastery([])).toBe(false)
-    expect(canConfirmMastery([crit(true, 'x')])).toBe(true)
-    expect(canConfirmMastery([crit(true, '  ')])).toBe(false)
-    expect(canConfirmMastery([crit(true, 'x'), crit(false, 'y')])).toBe(false)
+  it('maîtrise complète avec preuves : jamais MAITRISE, au mieux A_CONSOLIDER', () => {
+    expect(suggestLevel({ ...NONE, exercisesValidated: 9, moduleCriteriaMet: 10, moduleCriteriaTotal: 10 })).toBe('A_CONSOLIDER')
   })
 })
 

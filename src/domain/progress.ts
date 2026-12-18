@@ -22,22 +22,14 @@ export function skillProgress(modules: { estimatedMinutes: number; progress: num
   return modules.reduce((s, m) => s + m.estimatedMinutes * m.progress, 0) / total
 }
 
-export function canConfirmMastery(masteryCriteria: Criterion[]): boolean {
-  return (
-    masteryCriteria.length > 0 &&
-    masteryCriteria.every((c) => c.met && c.proof !== null && c.proof.trim() !== '')
-  )
-}
-
+/* « Maîtrisé » n'est jamais suggéré : seul le moteur d'évaluation le démontre (`skillDemonstrated`). */
 export function suggestLevel(input: {
   lessonsSeen: number
   exercisesStarted: number
   exercisesValidated: number
   moduleCriteriaMet: number
   moduleCriteriaTotal: number
-  masteryCriteria: Criterion[]
 }): MasteryLevel {
-  if (canConfirmMastery(input.masteryCriteria)) return 'MAITRISE'
   if (input.moduleCriteriaTotal > 0 && input.moduleCriteriaMet / input.moduleCriteriaTotal >= 0.6) return 'A_CONSOLIDER'
   if (input.exercisesValidated >= 1) return 'EN_PRATIQUE'
   if (input.lessonsSeen >= 1 || input.exercisesStarted >= 1) return 'EN_APPRENTISSAGE'

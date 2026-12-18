@@ -6,6 +6,8 @@ export const TABLE_NAMES = [
   'criteria', 'projects', 'projectSkills', 'milestones', 'tasks', 'taskReschedules', 'subTasks',
   'weeklyObjectives', 'weekPlans', 'events', 'slotTemplates', 'internships', 'internshipSteps',
   'applications', 'interviews', 'workSessions', 'weeklyReviews', 'skillJournal', 'aiMessages', 'settings',
+  'competencies', 'assessments', 'assessmentVersions', 'submissions', 'evaluationRuns', 'competencyPolicies',
+  'competencyEvidence', 'competencyHistory',
 ] as const
 export type TableName = (typeof TABLE_NAMES)[number]
 
@@ -17,6 +19,9 @@ const int = z.number().int()
 const category = z.enum(['EPITECH', 'APPRENTISSAGE', 'PROJETS', 'CANDIDATURES', 'ENTRETIENS', 'PERSONNEL'])
 const mastery = z.enum(['A_EVALUER', 'NON_COMMENCE', 'EN_APPRENTISSAGE', 'EN_PRATIQUE', 'A_CONSOLIDER', 'MAITRISE'])
 const itemState = z.enum(['A_FAIRE', 'EN_COURS', 'VALIDE'])
+const assessmentKind = z.enum(['c', 'python', 'sql', 'theorie'])
+const runStatus = z.enum(['EN_COURS', 'REUSSIE', 'ECHOUEE', 'SOUMISSION_INVALIDE', 'ERREUR_MOTEUR'])
+const competencyStatus = z.enum(['NON_EVALUEE', 'EN_APPRENTISSAGE', 'EN_PRATIQUE', 'A_CONSOLIDER', 'MAITRISEE'])
 const skillPriority = z.enum(['ELEVEE', 'INTERMEDIAIRE', 'COMPLEMENTAIRE'])
 
 /** Les champs inconnus sont conservés (compatibilité ascendante). */
@@ -76,6 +81,7 @@ export const TABLE_SCHEMAS: Record<TableName, z.ZodType> = {
     goalId: id.nullable(), skillId: id.nullable(), moduleId: id.nullable(), exerciseId: id.nullable(),
     projectId: id.nullable(), weekStart: day.nullable(), isFirmDeadline: z.boolean(),
     kind: z.enum(['libre', 'exercice', 'revision', 'projet', 'stage']), completedAt: str.nullable(),
+    assessmentId: id.nullable().optional().transform((v) => v ?? null),
   }),
   taskReschedules: entity({ taskId: id, fromDate: str.nullable(), toDate: str, reason: str, at: str }),
   subTasks: entity({ taskId: id, title: str, done: z.boolean(), sortOrder: z.number() }),
@@ -120,8 +126,50 @@ export const TABLE_SCHEMAS: Record<TableName, z.ZodType> = {
     targetDate: day, ollamaUrl: str, ollamaModel: str.nullable(),
     theme: z.enum(['light', 'dark', 'current', 'system']), exportReminderDays: z.number(),
     firstOpenAt: str.nullable(), lastExportAt: str.nullable(),
+    correcteurUrl: str.optional().transform((v) => v ?? 'http://127.0.0.1:7357'),
+    correcteurToken: str.nullable().optional().transform((v) => v ?? null),
+  }),
+  // Contenu du moteur d'évaluation : forme structurelle vérifiée, détail du contenu laissé au moteur.
+  competencies: entity({
+    skillId: id, moduleId: id.nullable(), title: str, description: str, objectives: z.array(str),
+    subCompetencies: z.array(z.object({ code: str, label: str })),
+    level: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
+    policyId: id, sortOrder: z.number(),
+  }),
+  assessments: entity({
+    competencyId: id, kind: assessmentKind, title: str, currentVersionId: id,
+    maxAttempts: int.nullable(), prerequisiteAssessmentIds: z.array(id), transfer: z.boolean(), sortOrder: z.number(),
+  }),
+  assessmentVersions: entity({ assessmentId: id, number: int, content: z.looseObject({}), contentHash: str }),
+  submissions: entity({
+    assessmentId: id, versionId: id, payload: z.union([z.looseObject({ files: z.array(z.looseObject({ name: str, content: str })) }), z.looseObject({ answers: z.record(z.string(), z.unknown()) })]),
+    startedAt: str, submittedAt: str,
+  }),
+  evaluationRuns: entity({
+    submissionId: id, assessmentId: id, versionId: id, contentHash: str, status: runStatus,
+    results: z.array(z.looseObject({})), score: z.looseObject({}).nullable(), problems: z.array(str),
+    engineError: z.looseObject({ code: str, message: str }).nullable(), tools: z.record(z.string(), z.string()),
+    startedAt: str, finishedAt: str.nullable(),
+  }),
+  competencyPolicies: entity({
+    competencyId: id, version: int,
+    rules: z.looseObject({
+      requiredAssessmentIds: z.array(str), minScorePerAssessment: z.number(), minPassedCount: z.number(),
+      minAverage: z.number().nullable(), requireTransfer: z.boolean(), validityDays: z.number().nullable(),
+    }),
+  }),
+  competencyEvidence: entity({ competencyId: id, runId: id, assessmentId: id, final: z.number(), recordedAt: str }),
+  competencyHistory: entity({
+    competencyId: id, from: competencyStatus.nullable(), to: competencyStatus, reason: str,
+    runId: id.nullable(), policyVersion: int, at: str,
   }),
 }
+
+/** Tables ajoutées par la version 2 : absentes d'une sauvegarde plus ancienne, lues alors comme vides. */
+export const V2_TABLES: readonly TableName[] = [
+  'competencies', 'assessments', 'assessmentVersions', 'submissions', 'evaluationRuns', 'competencyPolicies',
+  'competencyEvidence', 'competencyHistory',
+]
 
 /** Décrit en français le premier problème d'une validation Zod. */
 export function describeIssue(error: z.ZodError): string {

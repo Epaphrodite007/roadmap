@@ -12,4 +12,6 @@ export const DEFAULT_SETTINGS: Omit<Settings, keyof Base | 'id'> = {
   exportReminderDays: 30,
   firstOpenAt: null,
   lastExportAt: null,
+  correcteurUrl: 'http://127.0.0.1:7357',
+  correcteurToken: null,
 }

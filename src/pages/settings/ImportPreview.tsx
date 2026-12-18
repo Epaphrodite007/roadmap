@@ -33,6 +33,14 @@ export const TABLE_LABELS: Record<TableName, string> = {
   skillJournal: 'Journal des compétences',
   aiMessages: 'Messages de l\'assistant',
   settings: 'Paramètres',
+  competencies: 'Compétences évaluées',
+  assessments: 'Épreuves',
+  assessmentVersions: 'Versions d\'épreuves',
+  submissions: 'Soumissions',
+  evaluationRuns: 'Exécutions d\'évaluation',
+  competencyPolicies: 'Politiques de validation',
+  competencyEvidence: 'Preuves de compétence',
+  competencyHistory: 'Historique des compétences',
 }
 
 function appliedSettings(p: AndroidSettingsPatch): string[] {

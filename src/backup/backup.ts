@@ -6,7 +6,7 @@ import { seedId } from '@/domain/ids'
 import type { Settings } from '@/domain/types'
 import { seedIfEmpty } from '@/seed/seed'
 import { convertAndroidBackup, type AndroidReport, type AndroidSettingsPatch } from './android'
-import { describeIssue, TABLE_NAMES, TABLE_SCHEMAS, type TableName } from './schemas'
+import { describeIssue, TABLE_NAMES, TABLE_SCHEMAS, V2_TABLES, type TableName } from './schemas'
 
 export { TABLE_NAMES, type TableName }
 export type { AndroidReport }
@@ -58,7 +58,8 @@ function validateWeb(root: Record<string, unknown>): { file: BackupFile } | { er
 
   const out = {} as Record<TableName, unknown[]>
   for (const t of TABLE_NAMES) {
-    const rows = tables[t]
+    // Une sauvegarde antérieure à la version 2 n'a pas les tables d'évaluation : elles sont lues comme vides.
+    const rows = tables[t] === undefined && V2_TABLES.includes(t) ? [] : tables[t]
     if (!Array.isArray(rows)) return { error: `Sauvegarde refusée : la table « ${t} » est absente ou n'est pas une liste.` }
     const parsed: unknown[] = []
     const ids = new Set<string>()

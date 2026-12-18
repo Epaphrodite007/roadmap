@@ -37,6 +37,23 @@ describe('RoadmapPage', () => {
   })
 })
 
+describe('RoadmapPage — niveau hérité « Maîtrisé »', () => {
+  it('sans preuve du moteur : badge « Maîtrisé (non démontré) » et non compté comme maîtrisé', async () => {
+    const database: RoadmapDB = createDb('test-' + newId())
+    await seedIfEmpty(database, new Date(2026, 11, 15))
+    await database.skills.update(seedId('skill:A'), { level: 'MAITRISE' })
+    render(
+      <MemoryRouter initialEntries={['/roadmap']}>
+        <Routes><Route path="/roadmap" element={<RoadmapPage database={database} />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Maîtrisé (non démontré)')).toBeInTheDocument()
+    expect(screen.queryByText('Maîtrisé')).toBeNull()
+    const maitrisees = screen.getByText('Maîtrisées').closest('div')!
+    expect(within(maitrisees).getByText('0')).toBeInTheDocument()
+  })
+})
+
 describe('SkillDetail', () => {
   it('montre les modules A1 à A6 et les ressources cliquables', async () => {
     await setup(`/roadmap/${seedId('skill:A')}`)

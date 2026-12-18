@@ -181,6 +181,19 @@ describe('recoverInterruptedRuns', () => {
     expect(await attemptsUsed(ids.a, database)).toBe(0)
     expect(await recoverInterruptedRuns(database)).toBe(0)
   })
+
+  it('un run démarré il y a moins de 10 minutes (autre onglet) reste EN_COURS', async () => {
+    const { database, ids } = await setup()
+    const recent = new Date(Date.now() - 2 * 60_000).toISOString()
+    await put(database.evaluationRuns, stamp({
+      submissionId: 's2', assessmentId: ids.a, versionId: ids.va, contentHash: 'h-a', status: 'EN_COURS' as const,
+      results: [], score: null, problems: [], engineError: null, tools: {}, startedAt: recent, finishedAt: null,
+    }, 'utilisateur', recent))
+    expect(await recoverInterruptedRuns(database)).toBe(0)
+    const [run] = await listRuns(ids.a, database)
+    expect(run.status).toBe('EN_COURS')
+    expect(run.finishedAt).toBeNull()
+  })
 })
 
 describe('persistance', () => {
@@ -203,6 +216,8 @@ describe('statut et compétences', () => {
     const s = await competencyStatus(ids.competency, database)
     expect(s.status).toBe('NON_EVALUEE')
     expect(s.unmet.length).toBeGreaterThan(0)
+    expect(s.unmet.join('\n')).toMatch(/Épreuve « Épreuve [AB] »/)
+    expect(s.unmet.join('\n')).not.toContain(ids.a)
     await runAttempt(ids.a, payload, fake(() => 'PASS'), opts, database)
     expect(await competencyStatus(ids.competency, database)).toEqual({ status: 'MAITRISEE', unmet: [] })
   })

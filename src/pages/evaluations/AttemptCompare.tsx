@@ -64,9 +64,9 @@ export default function AttemptCompare({ database = db }: { database?: RoadmapDB
   }
 
   const table = rows(a, b, va.content, vb.content)
-  const isPass = (r: TestResult | undefined) => r?.status === 'PASS'
-  const gained = table.filter((r) => r.a && r.b && !isPass(r.a) && isPass(r.b))
-  const lost = table.filter((r) => r.a && r.b && isPass(r.a) && !isPass(r.b))
+  // Transitions explicites : les autres statuts (erreur, non exécuté…) ne sont comptés ni en gain ni en perte.
+  const gained = table.filter((r) => r.a?.status === 'FAIL' && r.b?.status === 'PASS')
+  const lost = table.filter((r) => r.a?.status === 'PASS' && r.b?.status === 'FAIL')
   const cell = (r: TestResult | undefined) => (r ? TEST_STATUS_LABELS[r.status] : '—')
   const finalOf = (r: EvaluationRun) => (r.score ? `${r.score.final}/100` : 'sans note')
 

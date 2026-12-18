@@ -28,6 +28,12 @@ describe('computeCompetencyStatus', () => {
     expect(out.reason).not.toBe('')
   })
 
+  it('titres fournis → l’épreuve manquante est nommée par son titre, sinon par son identifiant', () => {
+    const out = computeCompetencyStatus(input({ assessmentTitles: { a: 'my_strdup et libération' } }))
+    expect(out.unmet).toContain('Épreuve « my_strdup et libération » : aucune réussite ≥ 80')
+    expect(out.unmet).toContain('Épreuve b : aucune réussite ≥ 80')
+  })
+
   it('module commencé sans run → EN_APPRENTISSAGE', () => {
     expect(computeCompetencyStatus(input({ moduleStarted: true })).status).toBe('EN_APPRENTISSAGE')
   })

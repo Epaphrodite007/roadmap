@@ -7,9 +7,27 @@ import { competencyStatus, getRun, listRuns } from '@/db/repo/evaluation'
 import { COMPETENCY_STATUS_LABELS, TEST_STATUS_LABELS, type CategoryScore, type TestResult, type TestStatus } from '@/engine/types'
 import Badge from '@/ui/Badge'
 import Empty from '@/ui/Empty'
-import { displayLabel, engineHint, formatDate, formatDuration, hiddenRank, RUN_STATUS_LABELS } from './format'
+import { displayLabel, engineHint, formatDate, clipLong, formatDuration, isSecret, RUN_STATUS_LABELS } from './format'
 
 const underFull = (c: CategoryScore) => c.applicable && c.earnedCenti < c.points * 100
+const WRAP = 'max-w-[40ch] whitespace-pre-wrap [overflow-wrap:anywhere]'
+
+/** Valeur attendue/obtenue : affichage tronqué à 300 caractères, valeur complète dans un <details>. */
+function LongValue({ value }: { value: string | null }) {
+  if (value === null) return <>—</>
+  const { text, clipped } = clipLong(value)
+  return (
+    <>
+      <pre className={WRAP}>{text}</pre>
+      {clipped ? (
+        <details>
+          <summary>Valeur complète</summary>
+          <pre className={WRAP}>{value}</pre>
+        </details>
+      ) : null}
+    </>
+  )
+}
 const points = (centi: number) => (centi / 100).toLocaleString('fr-FR')
 
 export default function RunReport({ database = db }: { database?: RoadmapDB }) {
@@ -71,7 +89,7 @@ export default function RunReport({ database = db }: { database?: RoadmapDB }) {
         <p>
           <Badge tone={statusTone}>{RUN_STATUS_LABELS[run.status]}</Badge>
         </p>
-        {score ? <p className="nova-page-title">{score.final}/100</p> : null}
+        {evaluated && score ? <p className="nova-page-title">{score.final}/100</p> : null}
       </header>
 
       {run.status === 'SOUMISSION_INVALIDE' ? (
@@ -133,7 +151,7 @@ export default function RunReport({ database = db }: { database?: RoadmapDB }) {
                 </thead>
                 <tbody>
                   {resultsOf(cat.id).map((r) => {
-                    const secret = hiddenRank(content, r.testId) !== null
+                    const secret = isSecret(content, r.testId)
                     return (
                       <tr key={r.testId}>
                         <td>{displayLabel(content, r)}</td>
@@ -142,13 +160,13 @@ export default function RunReport({ database = db }: { database?: RoadmapDB }) {
                           <td colSpan={3} className="roadmap-hint">Détail non communiqué</td>
                         ) : (
                           <>
-                            <td>{r.expected !== null ? <pre className="whitespace-pre-wrap">{r.expected}</pre> : '—'}</td>
+                            <td><LongValue value={r.expected} /></td>
                             <td>
-                              {r.obtained !== null ? <pre className="whitespace-pre-wrap">{r.obtained}</pre> : '—'}
+                              <LongValue value={r.obtained} />
                               {r.diagnostic ? (
                                 <details>
                                   <summary>Diagnostic</summary>
-                                  <pre className="whitespace-pre-wrap">{r.diagnostic}</pre>
+                                  <pre className={WRAP}>{r.diagnostic}</pre>
                                 </details>
                               ) : null}
                             </td>

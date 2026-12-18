@@ -28,17 +28,32 @@ export function formatDuration(startedAt: string, finishedAt: string | null): st
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`
 }
 
-/** Un test caché n'est jamais décrit : on ne le désigne que par son rang parmi les tests cachés. */
+/** Un test absent du contenu de la version est traité comme secret : on n'affiche jamais ce qu'on ne peut pas vérifier public. */
+export function isSecret(content: VersionContent, testId: string): boolean {
+  const test = content.tests.find((t) => t.id === testId)
+  return !test || !test.public
+}
+
+/** Un test caché n'est jamais décrit : on ne le désigne que par son rang parmi les tests cachés (null si public ou inconnu). */
 export function hiddenRank(content: VersionContent, testId: string): number | null {
   const test = content.tests.find((t) => t.id === testId)
   if (!test || test.public) return null
   return content.tests.filter((t) => !t.public).findIndex((t) => t.id === testId) + 1
 }
 
-/** Libellé affichable d'un résultat : celui du test s'il est public, « Test caché n » sinon. */
+/** Libellé affichable d'un résultat : celui du test s'il est public, « Test caché n » sinon (« Test caché » si le test est inconnu). */
 export function displayLabel(content: VersionContent, r: Pick<TestResult, 'testId' | 'label'>): string {
+  if (!isSecret(content, r.testId)) return r.label
   const rank = hiddenRank(content, r.testId)
-  return rank === null ? r.label : `Test caché ${rank}`
+  return rank === null ? 'Test caché' : `Test caché ${rank}`
+}
+
+export const MAX_DISPLAY = 300
+
+/** Valeur longue : texte à afficher tronqué à 300 caractères, avec le total ; la valeur complète reste à part. */
+export function clipLong(value: string): { text: string; clipped: boolean } {
+  if (value.length <= MAX_DISPLAY) return { text: value, clipped: false }
+  return { text: `${value.slice(0, MAX_DISPLAY)}… (${value.length} caractères au total)`, clipped: true }
 }
 
 /** Aide affichée avec une erreur moteur, selon son code. */

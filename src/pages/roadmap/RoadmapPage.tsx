@@ -1,6 +1,7 @@
 import { db, type RoadmapDB } from '@/db/db'
 import { useLive } from '@/db/hooks'
 import { realSkillProgress } from '@/db/repo/dashboard'
+import { skillDemonstrated } from '@/db/repo/evaluation'
 import { listCriteria, listExercises, listModules, listSkills } from '@/db/repo/learning'
 import { SKILL_PRIORITY_LABELS, type MasteryLevel, type SkillPriority } from '@/domain/types'
 import Empty from '@/ui/Empty'
@@ -15,13 +16,16 @@ export default function RoadmapPage({ database = db }: { database?: RoadmapDB })
     const [skills, modules, exercises, criteria] = await Promise.all([
       listSkills(database), listModules(undefined, database), listExercises(database), listCriteria(database),
     ])
-    return { skills, progress: realSkillProgress(skills, modules, exercises, criteria) }
+    // Un niveau « Maîtrisé » n'est présenté comme tel que si le moteur l'a démontré.
+    const demonstrated = new Set<string>()
+    for (const s of skills) if (s.level === 'MAITRISE' && (await skillDemonstrated(s.id, database))) demonstrated.add(s.id)
+    return { skills, demonstrated, progress: realSkillProgress(skills, modules, exercises, criteria) }
   }, [database])
   if (!data) return <div role="status" className="nova-kicker">Chargement…</div>
 
   const count = data.skills.length
   const average = count ? data.skills.reduce((sum, s) => sum + (data.progress[s.id] ?? 0), 0) / count : 0
-  const mastered = data.skills.filter((s) => s.level === 'MAITRISE').length
+  const mastered = data.skills.filter((s) => s.level === 'MAITRISE' && data.demonstrated.has(s.id)).length
   const onTheWay = data.skills.filter((s) => ON_THE_WAY.includes(s.level)).length
   const unrated = data.skills.filter((s) => s.level === 'A_EVALUER').length
 
@@ -73,7 +77,7 @@ export default function RoadmapPage({ database = db }: { database?: RoadmapDB })
                   </div>
                   <div className="skill-grid">
                     {group.map((s) => (
-                      <SkillCard key={s.id} skill={s} progress={data.progress[s.id] ?? 0} />
+                      <SkillCard key={s.id} skill={s} progress={data.progress[s.id] ?? 0} demonstrated={data.demonstrated.has(s.id)} />
                     ))}
                   </div>
                 </section>

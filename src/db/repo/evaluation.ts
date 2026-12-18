@@ -148,10 +148,15 @@ export async function runAttempt(
   return finished
 }
 
-/** Au démarrage : un run resté EN_COURS (onglet fermé) devient une erreur moteur, non comptée. */
+/** Délai au-delà duquel un run EN_COURS est considéré abandonné (un run récent peut tourner dans un autre onglet). */
+const INTERRUPTED_AFTER_MS = 10 * 60_000
+
+/** Au démarrage : un run resté EN_COURS depuis plus de 10 minutes (onglet fermé) devient une erreur moteur, non comptée. */
 export async function recoverInterruptedRuns(database: RoadmapDB = db): Promise<number> {
-  const stuck = alive(await database.evaluationRuns.where('status').equals('EN_COURS').toArray())
   const now = new Date().toISOString()
+  const limit = Date.parse(now) - INTERRUPTED_AFTER_MS
+  const stuck = alive(await database.evaluationRuns.where('status').equals('EN_COURS').toArray())
+    .filter((r) => Date.parse(r.startedAt) < limit)
   for (const r of stuck) {
     await patch(
       database.evaluationRuns,
@@ -266,8 +271,11 @@ export async function competencyStatus(
     assessmentId: r.assessmentId, status: r.status as 'REUSSIE' | 'ECHOUEE', final: r.score!.final,
     finishedAt: r.finishedAt ?? r.startedAt, transfer: transferById.get(r.assessmentId) === true,
   }))
+  const required = await database.assessments.bulkGet(policy.rules.requiredAssessmentIds)
+  const assessmentTitles: Record<string, string> = {}
+  for (const a of required) if (a) assessmentTitles[a.id] = a.title
   const { unmet } = computeCompetencyStatus({
-    rules: policy.rules, runs: facts, moduleStarted: false,
+    rules: policy.rules, runs: facts, moduleStarted: false, assessmentTitles,
     everMastered: history.some((h) => h.to === 'MAITRISEE'), now: new Date().toISOString(),
   })
   return { status, unmet }

@@ -76,6 +76,42 @@ describe('RunReport', () => {
     expect(screen.getByText(/Statut de la compétence/)).toBeInTheDocument()
   })
 
+  it('valeur obtenue très longue : tronquée à 300 caractères, valeur complète repliable', async () => {
+    const database = await newDb()
+    const { fetchImpl } = fakeCorrecteur()
+    const run = await runAttempt(SQL, payload, evaluatorsFor(fetchImpl), {}, database)
+    const long = 'ab'.repeat(2000)
+    const results = run.results.map((r, i) => (i === 0 ? { ...r, expected: 'attendu', obtained: long } : r))
+    await database.evaluationRuns.update(run.id, { results })
+    renderApp(database, fetchImpl, `/evaluations/rapport/${run.id}`)
+    await screen.findByText(`${run.score!.final}/100`)
+    expect(screen.getByText(`${long.slice(0, 300)}… (4000 caractères au total)`)).toBeInTheDocument()
+    const details = screen.getByText('Valeur complète').closest('details')!
+    expect(within(details).getByText(long)).toBeInTheDocument()
+  })
+
+  it('test absent du contenu de la version : traité comme secret, ni libellé ni détail', async () => {
+    const database = await newDb()
+    const { fetchImpl } = fakeCorrecteur()
+    const run = await runAttempt(SQL, payload, evaluatorsFor(fetchImpl), {}, database)
+    const first = run.results[0]
+    const ghost = { ...first, testId: 'fantome', label: 'Libellé fantôme', expected: 'attendu fantôme', obtained: 'obtenu fantôme', diagnostic: 'diag fantôme' }
+    await database.evaluationRuns.update(run.id, { results: [...run.results, ghost] })
+    renderApp(database, fetchImpl, `/evaluations/rapport/${run.id}`)
+    await screen.findByText(`${run.score!.final}/100`)
+    expect(screen.queryByText(/fantôme/)).toBeNull()
+  })
+
+  it('run sans évaluation (erreur moteur) : aucune note affichée', async () => {
+    const database = await newDb()
+    const { fetchImpl } = fakeCorrecteur()
+    const run = await runAttempt(SQL, payload, evaluatorsFor(fetchImpl), {}, database)
+    await database.evaluationRuns.update(run.id, { status: 'ERREUR_MOTEUR', engineError: { code: 'interne', message: 'boum' } })
+    renderApp(database, fetchImpl, `/evaluations/rapport/${run.id}`)
+    await screen.findByText('boum')
+    expect(screen.queryByText(`${run.score!.final}/100`)).toBeNull()
+  })
+
   it('rapport introuvable', async () => {
     const database = await newDb()
     const { fetchImpl } = fakeCorrecteur()

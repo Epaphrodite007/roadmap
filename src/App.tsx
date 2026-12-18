@@ -31,8 +31,15 @@ function useSeed(): { state: SeedState; retry: () => void } {
   useEffect(() => {
     let active = true
     seedIfEmpty(db)
-      .then(() => seedEvaluationContent(db))
-      .then(() => recoverInterruptedRuns(db))
+      .then(async () => {
+        // Le contenu d'évaluation est facultatif : son échec ne doit pas empêcher d'ouvrir l'app.
+        try {
+          await seedEvaluationContent(db)
+          await recoverInterruptedRuns(db)
+        } catch (err) {
+          console.error('Contenu d’évaluation indisponible', err)
+        }
+      })
       .then(
         () => {
           if (active) setState('pret')

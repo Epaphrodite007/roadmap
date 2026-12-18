@@ -102,6 +102,20 @@ describe('client du correcteur', () => {
     expect(f3.status).toBe('PASS')
   })
 
+  it('compilation échouée → tests de style SKIPPED, aucun point de norme', async () => {
+    const skipped = (id: string) => ({ testId: id, status: 'SKIPPED', obtained: null, durationMs: 0, diagnostic: 'error' })
+    const f = reponse({ correcteur: '1.0', outils: {}, compile: { ok: false, diagnostic: 'error: x' }, resultats: [skipped('a')] })
+    const r = await createRunnerEvaluator('c', cfg(f)).evaluate(
+      content([test('a'), test('style:C-L3', { categoryId: 'norme' }), test('style:C-F3', { categoryId: 'norme' })], true),
+      { files: [{ name: 'my_strlen.c', content: 'x\n' }] })
+    if (!r.ok) throw new Error('inattendu')
+    for (const id of ['style:C-L3', 'style:C-F3']) {
+      const s = r.results.find((x) => x.testId === id)!
+      expect(s.status).toBe('SKIPPED')
+      expect(s.diagnostic).toBe('Non évalué : la compilation a échoué')
+    }
+  })
+
   it('règle de style inexistante → erreur moteur interne', async () => {
     const f = reponse(ok([raw('a')]))
     const r = await createRunnerEvaluator('c', cfg(f)).evaluate(content([test('a'), test('style:C-ZZ')], true), { files })

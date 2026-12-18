@@ -124,7 +124,15 @@ function lireBruts(resultats: unknown): Brut[] | null {
   return out
 }
 
-function resultatStyle(t: ExecTest | SqlTest, files: SubmittedFile[]): TestResult | null {
+function resultatStyle(t: ExecTest | SqlTest, files: SubmittedFile[], compileOk: boolean): TestResult | null {
+  if (!compileOk) {
+    // Un fichier qui ne compile pas ne gagne aucun point de norme.
+    return {
+      testId: t.id, label: t.label, description: t.description, categoryId: t.categoryId, weight: t.weight,
+      critical: t.critical, status: 'SKIPPED', expected: null, obtained: null,
+      comment: TEST_STATUS_LABELS.SKIPPED, durationMs: 0, diagnostic: 'Non évalué : la compilation a échoué',
+    }
+  }
   const regle = checkCStyle(files).find((r) => r.rule === t.id.slice(STYLE_PREFIX.length))
   if (!regle) return null
   const ok = regle.violations.length === 0
@@ -170,11 +178,13 @@ export function createRunnerEvaluator(kind: 'c' | 'python' | 'sql', cfg: RunnerC
         return { ok: false, error: err('interne', 'Réponse du correcteur inattendue') }
       }
       const parId = new Map(bruts.map((b) => [b.testId, b]))
+      const compile = r.value.compile
+      const compileOk = !(compile !== null && typeof compile === 'object' && (compile as { ok?: unknown }).ok === false)
       const styleActif = content.recipe.kind === 'c' && content.recipe.style
       const results: TestResult[] = []
       for (const t of declares) {
         if (styleActif && estStyle(t)) {
-          const s = resultatStyle(t, payload.files)
+          const s = resultatStyle(t, payload.files, compileOk)
           if (!s) return { ok: false, error: err('interne', `Règle de style inconnue : ${t.id}`) }
           results.push(s)
           continue

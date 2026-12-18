@@ -24,6 +24,8 @@ export interface StatusInput {
   moduleStarted: boolean
   everMastered: boolean
   now: string
+  /** Titres des épreuves par identifiant, pour des motifs lisibles (repli : l'identifiant). */
+  assessmentTitles?: Record<string, string>
 }
 
 export interface StatusOutcome {
@@ -61,7 +63,8 @@ export function computeCompetencyStatus(input: StatusInput): StatusOutcome {
   for (const id of rules.requiredAssessmentIds) {
     if (!bestByAssessment.has(id)) {
       missingRequired++
-      unmet.push(`Épreuve ${id} : aucune réussite ≥ ${rules.minScorePerAssessment}`)
+      const title = input.assessmentTitles?.[id]
+      unmet.push(`Épreuve ${title !== undefined ? `« ${title} »` : id} : aucune réussite ≥ ${rules.minScorePerAssessment}`)
     }
   }
 
